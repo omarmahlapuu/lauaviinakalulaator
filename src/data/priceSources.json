@@ -1,0 +1,41 @@
+[
+    {
+        "market": "Coop Haapsalu",
+        "products": {
+            "0.5": "https://coophaapsalu.ee/toode/laua-viin-40-0-5l/",
+            "0.7": "https://coophaapsalu.ee/toode/laua-viin-40-0-7l/",
+            "1": "https://coophaapsalu.ee/toode/laua-viin-40-1l/"
+        },
+        "chasers": {
+            "limpa": "https://coophaapsalu.ee/toode/tradits-limonaad-1-5l/",
+            "arctic": "https://coophaapsalu.ee/toode/arctic-sport-greibi-1-5l/",
+            "mahl": "https://coophaapsalu.ee/toode/multinektar-aura-1l/"
+        }
+    },
+    {
+        "market": "Rimi",
+        "products": {
+            "0.5": "https://www.rimi.ee/epood/ee/tooted/alkohol/kange-alkohol/viin/viin-laua-40-0-5l/p/101366",
+            "0.7": "https://www.rimi.ee/epood/ee/tooted/alkohol/kange-alkohol/viin/viin-laua-40-0-7l/p/106466",
+            "1": "https://www.rimi.ee/epood/ee/tooted/alkohol/kange-alkohol/viin/viin-laua-40-vol-1l/p/7298690"
+        },
+        "chasers": {
+            "limpa": "https://www.rimi.ee/epood/ee/tooted/joogid/karastusjoogid/limonaad-karastusjook/karastusjook-tradit-limonaad-a-le-coq-1-5l/p/1350309",
+            "arctic": "https://www.rimi.ee/epood/ee/tooted/joogid/karastusjoogid/spordijoogid/spordijook-arctic-sport-greip-1-5l/p/1350483",
+            "mahl": "https://www.rimi.ee/epood/ee/tooted/joogid/mahlad-mahlajoogid-ja-siirupid/mahlad-joogid---multipuuvilja/multinektar-aura-1l/p/101178"
+        }
+    },
+    {
+        "market": "Selver",
+        "products": {
+            "0.5": "https://www.selver.ee/laua-viin-liviko-50-cl",
+            "0.7": "https://www.selver.ee/laua-viin-liviko-70-cl",
+            "1": "https://www.selver.ee/laua-viin-liviko-100-cl"
+        },
+        "chasers": {
+            "limpa": "https://www.selver.ee/limonaad-traditsiooniline-a-le-coq-1-5-l",
+            "arctic": "https://www.selver.ee/spordijook-greibimaitseline-arctic-sport-1-5-l",
+            "mahl": "https://www.selver.ee/multinektar-aura-1-l"
+        }
+    }
+]

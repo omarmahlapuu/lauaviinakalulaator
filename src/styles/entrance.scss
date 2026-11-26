@@ -1,0 +1,90 @@
+.volume-label > span { display:block; }
+
+@media (prefers-reduced-motion:no-preference) {
+    [data-entrance="active"] {
+        [data-enter-state="pending"] { opacity:0; }
+        [data-enter-state="entering"] {
+            animation:enter-rise 650ms cubic-bezier(0.16,1,0.3,1) var(--enter-delay,0ms) backwards;
+        }
+        [data-enter="header"][data-enter-state="entering"] { animation-name:enter-header; }
+        [data-enter="stamp"][data-enter-state="entering"] { animation-name:enter-stamp; animation-duration:800ms; }
+        [data-enter="result"][data-enter-state="entering"] { animation-name:enter-result; animation-duration:750ms; }
+        [data-enter="donut"][data-enter-state="entering"] { animation-name:enter-donut; animation-duration:850ms; }
+        [data-enter="bar"][data-enter-state="entering"] { animation-name:enter-bar; animation-duration:850ms; transform-origin:center bottom; }
+        [data-enter-immediate] { animation-delay:0ms; }
+
+        .section-nav { --enter-delay:70ms; }
+        .sound-control { --enter-delay:140ms; }
+        #calculator-title { --enter-delay:140ms; }
+        .budget-block { --enter-delay:220ms; }
+        .retailer-field { --enter-delay:300ms; }
+        .size-field { --enter-delay:380ms; }
+        .chaser-field { --enter-delay:460ms; }
+        .result-band { --enter-delay:580ms; }
+        .spend-summary { --enter-delay:680ms; }
+        .votuaeg { --enter-delay:380ms; }
+        .volume-label { --enter-delay:480ms; }
+        .analytics-title { --enter-delay:260ms; }
+        .budget-analysis { --enter-delay:360ms; }
+        .budget-donut { --enter-delay:440ms; }
+        .price-analysis { --enter-delay:440ms; }
+        .chart-column:nth-child(1) .chart-bar { --enter-delay:520ms; }
+        .chart-column:nth-child(2) .chart-bar { --enter-delay:610ms; }
+        .chart-column:nth-child(3) .chart-bar { --enter-delay:700ms; }
+        .shopping-summary { --enter-delay:620ms; }
+        .site-footer { --enter-delay:760ms; }
+    }
+
+    .app-shell[data-entrance="active"] .site-header::after {
+        content:""; position:absolute; bottom:-1px; left:0; right:0; height:2px;
+        background:var(--red); transform-origin:left; opacity:0; pointer-events:none;
+        animation:enter-line 950ms cubic-bezier(0.16,1,0.3,1) 80ms backwards;
+    }
+    .bottle-canvas.is-loading canvas { opacity:0; }
+    [data-entrance="active"] .bottle-canvas.is-ready canvas {
+        transform-origin:50% 80%;
+        animation:enter-bottle 1100ms cubic-bezier(0.16,1,0.3,1) 60ms backwards;
+    }
+    [data-entrance="active"] .bottle-canvas.is-error .model-fallback { animation:enter-rise 650ms ease-out backwards; }
+
+    @keyframes enter-header {
+        from { opacity:0; transform:translateY(-12px); }
+        to { opacity:1; transform:translateY(0); }
+    }
+    @keyframes enter-rise {
+        from { opacity:0; transform:translateY(20px); }
+        to { opacity:1; transform:translateY(0); }
+    }
+    @keyframes enter-stamp {
+        0% { opacity:0; transform:rotate(-19deg) scale(1.3); }
+        55% { opacity:1; transform:rotate(-4deg) scale(0.96); }
+        78% { transform:rotate(-8deg) scale(1.025); }
+        100% { opacity:1; transform:rotate(-7deg) scale(1); }
+    }
+    @keyframes enter-result {
+        0% { opacity:0; transform:translateY(16px) scale(0.97); }
+        65% { opacity:1; transform:translateY(-2px) scale(1.005); }
+        100% { opacity:1; transform:translateY(0) scale(1); }
+    }
+    @keyframes enter-donut {
+        0% { opacity:0; transform:rotate(-35deg) scale(0.75); }
+        70% { opacity:1; transform:rotate(4deg) scale(1.025); }
+        100% { opacity:1; transform:rotate(0) scale(1); }
+    }
+    @keyframes enter-bar {
+        0% { opacity:0; transform:scaleY(0); }
+        75% { opacity:1; transform:scaleY(1.045); }
+        100% { opacity:1; transform:scaleY(1); }
+    }
+    @keyframes enter-bottle {
+        0% { opacity:0; transform:translateY(28px) rotate(-3deg) scale(0.94); }
+        65% { opacity:1; transform:translateY(-3px) rotate(0.4deg) scale(1.007); }
+        100% { opacity:1; transform:translateY(0) rotate(0) scale(1); }
+    }
+    @keyframes enter-line {
+        0% { opacity:0; transform:scaleX(0); }
+        25% { opacity:0.8; }
+        65% { opacity:0.8; transform:scaleX(1); }
+        100% { opacity:0; transform:scaleX(1); }
+    }
+}
