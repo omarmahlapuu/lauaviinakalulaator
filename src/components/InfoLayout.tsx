@@ -7,7 +7,7 @@ export default function InfoLayout({ children }: { children: React.ReactNode }) 
     return <div className="info-shell">
         <a className="info-skip" href="#info-content">Liigu sisuni</a>
         <header className="info-header">
-            <Link href="/" className="wordmark" aria-label="Lauaviina kalkulaator 2.0, avaleht"><span className="brand-stamp" aria-hidden="true">LV.</span><span>LAUAVIINA KALKULAATOR 2.0</span></Link>
+            <Link href="/" className="wordmark" aria-label="Laua Viina kalkulaator, avaleht"><span className="brand-stamp" aria-hidden="true">LV.</span><span>LAUA VIIN<small>KALKULAATOR</small></span></Link>
             <Link href="/" className="info-back"><ArrowLeft size={17} /><span>Tagasi kalkulaatorisse</span></Link>
         </header>
         <main id="info-content" className="info-main">

@@ -44,7 +44,7 @@ function App({ initialGame, initialMenu = false }: { initialGame?: GameId; initi
             <header className="site-header">
                 <a href="#" className="wordmark" data-enter="header" aria-label="Laua Viina kalkulaator, mitteametlik isiklik projekt">
                     <span className="brand-stamp" aria-hidden="true">LV.</span>
-                    <span>LAUAVIINA KALKULAATOR 2.0</span>
+                    <span>LAUA VIIN<small>KALKULAATOR</small></span>
                 </a>
                 <nav className="section-nav" data-enter="header" aria-label="Lehe jaotised" hidden={!scrolls}>
                     <a href="#calculator-panel">Kalkulaator</a>
