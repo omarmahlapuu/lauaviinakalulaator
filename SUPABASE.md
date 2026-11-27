@@ -61,16 +61,20 @@ project, these migrations should be pending in order:
 ```text
 20261127010000_create_game_scores.sql
 20261127020000_enable_all_game_scores.sql
+20261127030000_create_price_snapshots.sql
 ```
 
 `db:plan` uses the CLI's `--dry-run`; it previews without applying migrations.
 Read [the initial SQL](supabase/migrations/20261127010000_create_game_scores.sql)
-and [the all-games SQL](supabase/migrations/20261127020000_enable_all_game_scores.sql)
-before proceeding. If the initial migration is already applied, only the second
+and [the all-games SQL](supabase/migrations/20261127020000_enable_all_game_scores.sql),
+plus [the price SQL](supabase/migrations/20261127030000_create_price_snapshots.sql)
+before proceeding. If both game migrations are already applied, only the third
 should be pending. The first creates `public.game_scores`, enables RLS, and
 removes Data API role privileges. The second adds `game_id` and game-specific
 `details`, updates validation and adds game-scoped leaderboard indexes.
 Existing scores remain in the `ninja` category; the table is not replaced.
+The third creates a separate server-only `price_snapshots` table for automatic
+shop-price updates; see [PRICE_UPDATES.md](PRICE_UPDATES.md).
 No data is seeded or deleted. No other application tables are modified.
 Supabase CLI manages its own migration history when you apply migrations.
 
@@ -95,7 +99,7 @@ finished, check the history again:
 npm run db:history
 ```
 
-Both versions `20261127010000` and `20261127020000` should appear in LOCAL and REMOTE. Running
+All three versions should appear in LOCAL and REMOTE. Running
 `npm run db:plan` again should show no pending migrations. Do not run the SQL
 manually in the SQL Editor as well; that would bypass the CLI's history.
 

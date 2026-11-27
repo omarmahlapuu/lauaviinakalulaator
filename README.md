@@ -205,14 +205,49 @@ game movement. Scores are stored locally under `lauaviin:ninja:best`; blocked
 storage does not prevent playing. Models are released when the game closes.
 Run `npm run test:game` for scoring, collisions, lives, timing and storage tests.
 
+## Project And Privacy Pages
+
+Interactive entry routes show an Estonian 18+ confirmation dialog before
+mounting the calculator or any game. Confirmed/declined choices use
+`sessionStorage` key `lauaviin:age-check`; no age, date of birth or confirmation
+is sent to the API. A declined choice keeps the content blocked, including
+after reload. If storage is unavailable, confirmation lasts for the current
+page only. Escape/backdrop clicks do not dismiss the dialog and keyboard focus
+stays inside it. About/privacy information remains accessible without entry.
+This is self-declaration, not verified identity or legal clearance.
+
+`/about` is a short server-rendered Estonian information page combining project
+and privacy notes. `/privacy` redirects to its privacy section, preserving
+existing links. It uses two columns on desktop and a single column on mobile,
+with one calculator footer link and no contents menu or storage-key tables.
+The calculator footer explicitly identifies the site as an unofficial personal
+project, unaffiliated with Liviko. Each nickname form links to the privacy page
+in a new tab and explains that names/results are public.
+
+At the operator's request, no personal name or contact address is published.
+The shortened privacy copy describes public scores and browser storage,
+including the session-only age choice. It is not a completed GDPR compliance
+notice. Operator/contact details, retention and the lawful basis still need
+review. These pages do not settle alcohol-advertising or asset-permission issues.
+
+`npm run test:info` checks the route/copy and existing data-handling contracts.
+
 ## Shop Prices
 
 Add product links to `src/data/priceSources.json`. Both the scraper and the
 React app read this configuration. Keys are bottle sizes in litres:
 `"0.5"`, `"0.7"`, and `"1"`. Omit sizes without a product link.
 
-Run `npm run scrape:prices` to update `public/prices.json`, then refresh
-the app. Updates are manual; no scheduled job is configured.
+Production prices are refreshed by the native Netlify `refresh-prices` scheduled
+function at 06:00, 12:00 and 17:00 Europe/Tallinn, including daylight saving.
+They are stored in Supabase `public.price_snapshots`, then read through
+`GET /api/prices`. Open calculators recheck saved prices every five minutes
+and when returning to the page. Visitors never trigger shop scraping.
+See [PRICE_UPDATES.md](PRICE_UPDATES.md) for the user-run migration and setup.
+
+`npm run scrape:prices` still updates the checked-in `public/prices.json`
+backup manually; it does not write to Supabase. The app uses that backup
+if the database has no snapshot or is unavailable, labeled Varuhinnad.
 Use `npm run scrape:prices -- --chaser=mahl` to refresh only juice, preserving
 all other prices and observation dates. The same filter supports `limpa` and `arctic`.
 
@@ -222,7 +257,7 @@ Each retailer also has a `chasers` URL map for `limpa` (traditional A. Le Coq
 lemonade, 1.5L), `arctic` (Arctic Sport grapefruit, 1.5L), and `mahl` (Aura
 multinektar, 1L). Their prices,
 mandatory bottle deposits, and offer details are stored alongside the vodka
-prices in `public/prices.json`. Only these three real chasers and the
+prices in Supabase (and the manual JSON backup). Only these three real chasers and the
 no-chaser option are currently available; Cola and tonic placeholders are removed.
 
 The scraper reads Rimi's matching JSON-LD EUR offer, Selver's public
@@ -242,4 +277,5 @@ The UI disables retailer options without a price for the selected size.
 If no saved prices can be loaded, the calculator shows missing prices rather
 than substituting made-up retailer prices.
 
-Run `npm run test:prices` for the price extraction and failure-handling tests.
+Run `npm run test:prices` for extraction, failure handling, scheduling across
+DST, atomic publication and duplicate-run tests. Tests never connect to Supabase.

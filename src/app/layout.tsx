@@ -3,7 +3,7 @@ import "../styles/index.scss";
 
 export const metadata: Metadata = {
     title: "Laua Viina Kalkulaator",
-    description: "Laua Viina hinnavõrdlus, kalkulaator ja pudelite minimäng.",
+    description: "Mitteametlik isiklik hinnavõrdlus- ja veebiarendusprojekt. Ei ole seotud Livikoga.",
     icons: { icon: "/images/lauaviin.jpeg" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, interactiveWidget: "resizes-content", themeColor: "#d8282b" };

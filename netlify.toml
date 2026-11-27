@@ -5,6 +5,10 @@
 [build.environment]
   NODE_VERSION = "22"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 # Explicitly enable the adapter for the existing site migrated from Vite.
 [[plugins]]
   package = "@netlify/plugin-nextjs"

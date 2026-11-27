@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { Ban, Check, ChevronDown, CircleHelp, ExternalLink, Minus, Plus, ShoppingBasket } from "lucide-react";
 import { chasers } from "../data/chasers";
-import { bottleOffer, currentOffer, initialSources, parseSnapshot, validPrice } from "../data/pricing";
-import type { PriceSource } from "../data/pricing";
+import { bottleOffer, currentOffer, initialSources, validPrice } from "../data/pricing";
+import { usePriceSources } from "../hooks/usePriceSources";
 import { formatSize } from "../data/bottleModel";
 import { compareShops } from "../data/shopComparison";
 import { marketLabel } from "../data/priceSources";
@@ -17,24 +17,9 @@ const Input = ({ size, setSize, onCrowdChange }: { size: BottleSize; setSize: Di
     const [budget, setBudget] = useState("30");
     const [sourceName, setSourceName] = useState(initialSources[0].market);
     const [chaserId, setChaserId] = useState("limpa");
-    const [sources, setSources] = useState<PriceSource[]>(initialSources);
-    const [loadingPrices, setLoadingPrices] = useState(true);
+    const { sources, loading: loadingPrices, fallback: fallbackPrices } = usePriceSources();
     const [comparison, setComparison] = useState<"bottle" | "litre">("bottle");
     const money = Math.max(0, Math.min(10000, Number(budget) || 0));
-
-    useEffect(() => {
-        const controller = new AbortController();
-        fetch(`/prices.json`, { signal: controller.signal })
-            .then(response => { if (!response.ok) throw new Error(); return response.json(); })
-            .then(payload => {
-                const parsed = parseSnapshot(payload);
-                if (parsed.length) {
-                    setSources(parsed);
-                    setSourceName(current => parsed.some(source => source.market === current) ? current : parsed[0].market);
-                }
-            }).catch(() => {}).finally(() => { if (!controller.signal.aborted) setLoadingPrices(false); });
-        return () => controller.abort();
-    }, []);
 
     const availableSources = sources.filter(item => bottleOffer(item, size));
     const source = availableSources.find(item => item.market === sourceName) ?? availableSources[0] ?? sources[0];
@@ -64,7 +49,7 @@ const Input = ({ size, setSize, onCrowdChange }: { size: BottleSize; setSize: Di
     const observedAt = source.checkedAt?.[size];
     const scrapedAt = observedAt && Number.isFinite(Date.parse(observedAt)) ? observedAt : null;
     const oldPrices = scrapedAt !== null && Date.now() - Date.parse(scrapedAt) > 7 * 24 * 60 * 60 * 1000;
-    const priceStatus = loadingPrices ? "Laadin hindu" : !hasPrice ? "Hind puudub" : !scrapedAt ? "Kuupäev puudub" : oldPrices ? "Vanem hinnavaatlus" : "Poehinnad";
+    const priceStatus = loadingPrices ? "Laadin hindu" : !hasPrice ? "Hind puudub" : !scrapedAt ? "Kuupäev puudub" : oldPrices ? "Vanem hinnavaatlus" : fallbackPrices ? "Varuhinnad" : "Poehinnad";
     const sorted = [...availableSources].sort((a, b) => bottleOffer(a, size)!.price - bottleOffer(b, size)!.price);
     const best = sorted[0];
     const shops = compareShops(sources, size, chaser);

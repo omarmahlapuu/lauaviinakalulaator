@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import Link from "next/link";
 import { Gamepad2, RotateCcw, Wine } from "lucide-react";
 import AudioPlayer from "./components/AudioPlayer";
 import Input from "./components/Input";
@@ -41,9 +42,9 @@ function App({ initialGame, initialMenu = false }: { initialGame?: GameId; initi
     return (
         <><div className="app-shell" ref={shellRef} hidden={gameOpen}>
             <header className="site-header">
-                <a href="#" className="wordmark" data-enter="header" aria-label="Laua Viina kalkulaator">
+                <a href="#" className="wordmark" data-enter="header" aria-label="Laua Viina kalkulaator, mitteametlik isiklik projekt">
                     <span className="brand-stamp" aria-hidden="true">LV.</span>
-                    <span>LAUA VIIN<small>KALKULAATOR</small></span>
+                    <span>LAUAVIINA KALKULAATOR 2.0</span>
                 </a>
                 <nav className="section-nav" data-enter="header" aria-label="Lehe jaotised" hidden={!scrolls}>
                     <a href="#calculator-panel">Kalkulaator</a>
@@ -65,8 +66,8 @@ function App({ initialGame, initialMenu = false }: { initialGame?: GameId; initi
                 <Input size={size} setSize={setSize} onCrowdChange={setCrowd} />
             </main>
             <footer className="site-footer" data-enter="header">
-                <span className="footer-brand">LAUA VIIN</span>
-                <span>18+ <span className="footer-divider">/</span> Naudi vastutustundlikult.</span>
+                <span className="footer-project-notice">Mitteametlik isiklik projekt. Ei ole seotud Livikoga.</span>
+                <nav className="footer-links" aria-label="Projekti teave"><Link href="/about">Projektist ja privaatsus</Link><span>18+</span></nav>
             </footer>
         </div>
         <div className="vision-overlay" hidden={gameOpen} aria-hidden="true" data-blur={blur} style={{ backdropFilter:`blur(${blur}px)`, WebkitBackdropFilter:`blur(${blur}px)` }} />

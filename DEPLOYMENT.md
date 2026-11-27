@@ -62,7 +62,11 @@ rewrite or use static export: the leaderboard needs server-side API routes.
 3. Leave `API_ORIGIN` **unset**. Netlify runs the Next.js API locally in its functions; the browser continues to use your existing domain. Do not prefix secrets with `NEXT_PUBLIC_`.
 4. Redeploy the same Netlify site. No domain migration or DNS change is necessary. Production branch pushes deploy the website/API, but do not apply database migrations. Allow specific preview origins only when needed; use separate Supabase projects/secrets for isolated preview testing.
 
-After the one-time migration, no Supabase client URL, anon key or authentication provider is needed. Prices remain the saved `public/prices.json` data; deploying does **not** schedule scraping.
+No Supabase client URL, anon key or authentication provider is needed. For
+automatic prices, review/apply the additional price-snapshot migration using
+[PRICE_UPDATES.md](PRICE_UPDATES.md). The native Netlify function then refreshes
+prices at 06:00, 12:00 and 17:00 Europe/Tallinn without redeploying the website.
+It uses the same private `DATABASE_URL`; include Functions scope for that variable.
 
 ## 4. Optional: Netlify frontend + Vercel backend
 
@@ -93,4 +97,7 @@ Nicknames are public, not passwords or reserved accounts. Two people can choose 
 
 Round tokens expire after 30 minutes. The API checks signatures, browser identity, timing and plausible scores, and the primary key prevents duplicate round submissions. It does not replay the physics server-side; a determined client can still fabricate a plausible score. Do not use this leaderboard for prizes without stronger server verification. Per-instance request throttling is best-effort, not a shared distributed limiter; configure hosting firewall/rate rules before a busy public launch. Anonymous-cookie resets can bypass per-player limits.
 
-Prices are still updated with `npm run scrape:prices` and committed/redeployed, not scraped per visitor. Scheduling this is a separate task. Review scraping permissions and provider terms before automating.
+Prices are refreshed server-side on the published Netlify deployment, not per
+visitor. The current snapshot is stored in Supabase, not in the function's
+ephemeral filesystem. The checked-in JSON is a backup only. Review retailer
+scraping permissions and terms; the code does not bypass access controls.

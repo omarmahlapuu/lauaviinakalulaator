@@ -158,16 +158,44 @@ export const parseProductOffer = (html, url, { now = new Date().toISOString() } 
 };
 export const parseProductPrice = (html, url, options) => parseProductOffer(html, url, options).price;
 
-export const scrapeSource = async (config, previous, { fetchImpl = fetch, now = new Date().toISOString(), previousScrapedAt } = {}) => {
+export const scrapeSource = async (config, previous, { fetchImpl = fetch, now = new Date().toISOString(), previousScrapedAt, concurrency = 1, timeoutMs = 20000, signal } = {}) => {
     const prices = {}, checkedAt = {}, errors = {}, offers = {}, chasers = {};
+    const mapEntries = async (entries, visit) => {
+        let cursor = 0;
+        await Promise.all(Array.from({ length: Math.min(entries.length, Math.max(1, Math.min(6, concurrency))) }, async () => {
+            while (cursor < entries.length) await visit(entries[cursor++]);
+        }));
+    };
     const fetchOffer = async url => {
         const headers = { accept: "text/html", "accept-language": "et-EE,et;q=0.9,en;q=0.8", "user-agent": "LauaViinPriceChecker/1.0" };
         if (["www.selver.ee", "selver.ee"].includes(new URL(url).hostname)) headers["x-not-human-user-agent"] = "true";
-        const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(20000) });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return { ...parseProductOffer(await response.text(), url, { now }), url, checkedAt: now };
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        const timer = setTimeout(abort, timeoutMs);
+        if (signal?.aborted) controller.abort(); else signal?.addEventListener("abort", abort, { once: true });
+        try {
+            const response = await fetchImpl(url, { headers, signal: controller.signal });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (response.url && normalizedUrl(response.url) !== normalizedUrl(url)) throw new Error("Product URL redirected to another page");
+            // Cap HTML before parsing; a shop error page must not exhaust a function's memory.
+            const reader = response.body?.getReader();
+            let html = "";
+            if (reader) {
+                const decoder = new TextDecoder(); let bytes = 0;
+                try {
+                    for (;;) {
+                        const { done, value } = await reader.read(); if (done) break;
+                        bytes += value.byteLength;
+                        if (bytes > 4_000_000) { await reader.cancel(); throw new Error("Product page is too large"); }
+                        html += decoder.decode(value, { stream: true });
+                    }
+                    html += decoder.decode();
+                } finally { reader.releaseLock(); }
+            } else html = await response.text();
+            return { ...parseProductOffer(html, url, { now }), url, checkedAt: now };
+        } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
     };
-    for (const [size, url] of Object.entries(config.products)) {
+    await mapEntries(Object.entries(config.products), async ([size, url]) => {
         try {
             offers[size] = await fetchOffer(url);
             prices[size] = offers[size].price;
@@ -181,8 +209,8 @@ export const scrapeSource = async (config, previous, { fetchImpl = fetch, now = 
                 if (previousDate) checkedAt[size] = previousDate;
             }
         }
-    }
-    for (const [id, url] of Object.entries(config.chasers ?? {})) {
+    });
+    await mapEntries(Object.entries(config.chasers ?? {}), async ([id, url]) => {
         try { chasers[id] = await fetchOffer(url); }
         catch (error) {
             const message = error instanceof Error ? error.message : String(error);
@@ -191,6 +219,6 @@ export const scrapeSource = async (config, previous, { fetchImpl = fetch, now = 
                 chasers[id] = { ...previous.chasers[id], error: message };
             }
         }
-    }
+    });
     return { market: config.market, prices, urls: config.products, checkedAt, errors, offers, chasers };
 };
