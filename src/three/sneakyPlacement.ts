@@ -1,5 +1,6 @@
 import type { SneakySetting } from "../game/sneakyLevels";
 import type { createSneakyRoom } from "./sneakyRoom";
+import type { PerspectiveCamera } from "three";
 
 export const SNEAKY_PLACEMENT = {
     living: { x: 0.65, y: 0.054, z: -1.95, seated: true },
@@ -10,6 +11,17 @@ export const SNEAKY_PLACEMENT = {
     grocery: { x: 0.65, y: -0.06, z: -1.95, seated: false },
     birthday: { x: 0.65, y: 0, z: -2.25, seated: true },
 } as const;
+
+export function frameSneakyCamera(camera: PerspectiveCamera, setting: SneakySetting, distance: number, short: boolean) {
+    if (setting === "car") {
+        camera.position.set(1.05, 1.95, -0.35);
+        camera.lookAt(-0.85, 1.65, -1.05);
+    } else {
+        const personX = SNEAKY_PLACEMENT[setting].x, narrow = camera.aspect < 0.85;
+        camera.position.set(narrow ? personX : personX - 0.75, 2.6, distance);
+        camera.lookAt(personX + (narrow ? 0.32 : 0.65), short ? 1.55 : 1.3, -1.7);
+    }
+}
 
 export function placeSneakyCharacter(actors: ReturnType<typeof createSneakyRoom>, setting: SneakySetting, attention: number, time: number, working: boolean) {
     const pose = SNEAKY_PLACEMENT[setting];

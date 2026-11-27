@@ -1,9 +1,8 @@
 import * as THREE from "three";
-import { Body, Vec3, World } from "cannon-es";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { TaraRound, safeTaraDrop, taraVelocity, type TaraSnapshot, type TaraEvent } from "./taraRound";
+import { TaraRound, safeTaraDrop, type TaraSnapshot, type TaraEvent } from "./taraRound";
 import { TARA_ORIGIN, TARA_SAFE, type TaraKind } from "./taraCatalog";
 import { createTaraArena } from "../three/taraArena";
 import { createTaraSound } from "../three/taraSound";
@@ -50,19 +49,28 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         const template = new THREE.Group(); template.add(normalized); templates.set(kinds[index], template);
     });
     const bottle = new THREE.Group(); scene.add(bottle);
-    let shownKind: TaraKind | undefined, savedCount = 0;
-    const previewWorld = new World({ gravity: new Vec3(0, -9.82, 0) }), previewBody = new Body({ mass: 0.22, linearDamping: 0.015 }); previewWorld.addBody(previewBody);
-    const previewGeometry = new THREE.BufferGeometry(), previewMaterial = new THREE.LineDashedMaterial({ color: 0xd8282b, dashSize: 0.12, gapSize: 0.11, transparent: true, opacity: 0.6 });
+    let shownKind: TaraKind | undefined, savedCount = 0, previewCompleted = -1;
+    const previewGeometry = new THREE.BufferGeometry(), previewMaterial = new THREE.LineDashedMaterial({ vertexColors: true, dashSize: 0.13, gapSize: 0.09, transparent: true, opacity: 0.85 });
     const trajectory = new THREE.Line(previewGeometry, previewMaterial); trajectory.frustumCulled = false; scene.add(trajectory);
+    const bounceMarker = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshBasicMaterial({ color: 0x287253 }));
+    bounceMarker.visible = false; scene.add(bounceMarker);
     const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TARA_ORIGIN.y), projected = new THREE.Vector3();
     let aim: Aim = { angle: 0, power: 42 }, dirty = true, disposed = false, last = performance.now(), lastEmit = 0, lastKey = "", width = 0, height = 0, glow = 0;
     let drag: { id: number; start: THREE.Vector3; point: THREE.Vector3; offset: THREE.Vector3; at: number; lastAt: number; speed: number } | null = null;
     const placementFrom = new THREE.Vector3(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z);
     const preview = () => {
-        previewBody.position.set(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z); previewBody.velocity.copy(taraVelocity(aim.angle, aim.power / 100));
-        const points = [new THREE.Vector3(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z)];
-        for (let i = 0; i < 40; i++) { previewWorld.step(1 / 120); if (i % 5 === 4) points.push(new THREE.Vector3(previewBody.position.x, previewBody.position.y, previewBody.position.z)); }
-        previewGeometry.setFromPoints(points); trajectory.computeLineDistances(); dirty = true;
+        const points = round.preview(aim.angle, aim.power / 100);
+        previewGeometry.setFromPoints(points.map(point => new THREE.Vector3(point.x, point.y, point.z)));
+        const colors = points.flatMap((point, index) => {
+            const color = new THREE.Color(point.bounced ? 0x287253 : 0xd8282b);
+            color.lerp(new THREE.Color(0xf6f8f6), Math.pow(index / Math.max(1, points.length - 1), 3) * 0.85);
+            return [color.r, color.g, color.b];
+        });
+        previewGeometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+        const bounce = points.find(point => point.bounced);
+        bounceMarker.userData.predicted = Boolean(bounce);
+        if (bounce) bounceMarker.position.set(bounce.x, bounce.y, bounce.z);
+        trajectory.computeLineDistances(); dirty = true;
     };
     const emit = (force = false) => {
         const state = round.snapshot, key = `${state.phase}:${state.mode}:${state.completed}:${state.score}:${state.banks}`, now = performance.now();
@@ -119,7 +127,7 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
     const resize = () => {
         const w = Math.max(1, mount.clientWidth), h = Math.max(1, mount.clientHeight), changed = width > 0 && (w !== width || h !== height);
         width = w; height = h; renderer.setSize(w, h); const aspect = w / h;
-        camera.position.set(aspect > 1.2 ? 8 : 0, 12, 11); camera.lookAt(0, 0.8, -1.1); camera.updateMatrixWorld(true);
+        camera.position.set(0, 12, 11); camera.lookAt(0, 0.8, -1.1); camera.updateMatrixWorld(true);
         const bounds = new THREE.Box3();
         for (const x of [-3.45, 3.45]) for (const z of [-7.7, 5.15]) for (const y of [0, 2.2]) bounds.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse));
         const extent = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());
@@ -150,6 +158,7 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         const gentleDrop = drag && state.current === "vodka" && safeTaraDrop(drag.point.x, drag.point.z, now - drag.lastAt > 120 ? 0 : drag.speed);
         arena.safeOutline.color.setHex(gentleDrop || state.mode === "placing" ? 0x287253 : 0xd8282b);
         if (shownKind !== state.current) { bottle.clear(); bottle.add(templates.get(state.current)!.clone(true)); shownKind = state.current; }
+        if (previewCompleted !== state.completed) { previewCompleted = state.completed; preview(); }
         while (savedCount < state.saved) {
             const saved = templates.get("vodka")!.clone(true); saved.position.set((savedCount - 1) * 0.34, TARA_SAFE.y, 0.16); saved.rotation.y = -0.1 + savedCount * 0.1; arena.safeBottles.add(saved); savedCount++;
         }
@@ -161,6 +170,7 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         else { bottle.position.set(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z); bottle.rotation.set(0, 0, -aim.angle * 0.002); }
         bottle.visible = !(state.mode === "result" && state.current === "vodka" && !round.body && state.saved > 0);
         trajectory.visible = state.phase === "running" && state.mode === "aim" && state.current !== "vodka";
+        bounceMarker.visible = trajectory.visible && Boolean(bounceMarker.userData.predicted);
         renderer.render(scene, camera);
     });
     emit(true);
@@ -173,7 +183,7 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         dispose() {
             disposed = true; renderer.setAnimationLoop(null); observer.disconnect(); cancelDrag(); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("blur", pause);
             canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("lostpointercapture", cancel);
-            round.dispose(); previewWorld.removeBody(previewBody); sound.dispose(); release([scene, ...models]); previewGeometry.dispose(); previewMaterial.dispose(); environment.dispose(); key.shadow.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+            round.dispose(); sound.dispose(); release([scene, ...models]); previewGeometry.dispose(); previewMaterial.dispose(); environment.dispose(); key.shadow.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
         },
     };
 }

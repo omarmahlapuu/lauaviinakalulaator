@@ -5,7 +5,7 @@ import { OBB } from "three/addons/math/OBB.js";
 import { createSneakyCaughtAnimation, createSneakyCaughtPlan, sampleSneakyCaught } from "../../src/three/sneakyCaught";
 import { createSneakyRoom, poseSneakyCharacter } from "../../src/three/sneakyRoom";
 import { createSneakySettings } from "../../src/three/sneakySettings";
-import { placeSneakyCharacter, SNEAKY_PLACEMENT } from "../../src/three/sneakyPlacement";
+import { placeSneakyCharacter, frameSneakyCamera } from "../../src/three/sneakyPlacement";
 import { SNEAKY_LEVELS, type SneakySetting } from "../../src/game/sneakyLevels";
 import { initialSneakySnapshot } from "../../src/game/sneakyRound";
 
@@ -13,9 +13,7 @@ function fixture(setting: SneakySetting, narrow = false) {
     const scene = new THREE.Scene(), actors = createSneakyRoom(scene), settings = createSneakySettings(scene);
     const animation = createSneakyCaughtAnimation(actors);
     const camera = new THREE.PerspectiveCamera(setting === "car" ? 56 : 41, narrow ? 390 / 571 : 1200 / 508, 0.05, 60); scene.add(camera);
-    const x = SNEAKY_PLACEMENT[setting].x;
-    if (setting === "car") { camera.position.set(1.05, 1.95, -0.35); camera.lookAt(-0.85, 1.65, -0.8); }
-    else { camera.position.set(narrow ? x : -0.1 + x - 0.65, 2.6, narrow ? 7.2 : 6.4); camera.lookAt(narrow ? x : -1.4 + x - 0.65, 1.3, -1.7); }
+    frameSneakyCamera(camera, setting, narrow ? 7.2 : 6.4, false);
     const state = { ...initialSneakySnapshot(), phase: "caught" as const, gaze: "watching" as const, tension: 1 };
     poseSneakyCharacter(actors, state, setting === "car" ? -1.9 : 0.25, 0, true);
     placeSneakyCharacter(actors, setting, 1, 0, false); settings.set(setting); settings.animate(0, false);
@@ -26,6 +24,17 @@ function fixture(setting: SneakySetting, narrow = false) {
         geometries.forEach(item => item.dispose()); materials.forEach(item => item.dispose());
     } };
 }
+
+test("all seven scenes keep her face in the left half of desktop and mobile views", () => {
+    for (const narrow of [false, true]) for (const level of SNEAKY_LEVELS) {
+        const f = fixture(level.id, narrow);
+        try {
+            const face = f.actors.head.getWorldPosition(new THREE.Vector3()).project(f.camera);
+            assert(face.x > -0.85 && face.x <= 0, `${level.id}: face must stay visible left of the bottle`);
+            assert(Math.abs(face.y) < 0.8, `${level.id}: face must stay in frame`);
+        } finally { f.dispose(); }
+    }
+});
 
 test("each lose sequence approaches when distant, hits exactly twice, and resets cleanly", () => {
     for (const level of SNEAKY_LEVELS) {

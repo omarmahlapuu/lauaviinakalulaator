@@ -26,6 +26,39 @@ test("a real side-wall collision earns a 2x bank-shot multiplier", () => {
     assert.equal(game.snapshot.score, 20); assert.equal(game.snapshot.banks, 1);
     assert(game.drainEvents().some(event => event.type === "bank")); game.dispose();
 });
+test("short aiming guide follows real wall rebounds without revealing the landing", () => {
+    for (const angle of [-65, -46, 0, 46, 65]) {
+        const game = new TaraRound(() => 0); game.start();
+        const before = game.snapshot, bodyCount = game.world.bodies.length;
+        const points = game.preview(angle, 0.7);
+        assert.deepEqual(game.snapshot, before); assert.equal(game.body, null);
+        assert.equal(game.durationMs, 0); assert.equal(game.world.bodies.length, bodyCount);
+        assert.deepEqual(game.drainEvents(), []);
+        const bank = points.findIndex(point => point.bounced);
+        if (angle === 0) assert.equal(bank, -1);
+        else {
+            assert(bank > 0);
+            const last = points.at(-1)!;
+            assert(Math.abs(last.x) < Math.abs(points[bank].x), "guide turns away from wall");
+        }
+        game.flick(angle, 0.7);
+        let pointIndex = 1;
+        for (let step = 1; step <= 113; step++) {
+            game.update(1 / 120);
+            const bankEvent = game.drainEvents().some(event => event.type === "bank");
+            if ((step % 3 === 0 || bankEvent) && pointIndex < points.length) {
+                const point = points[pointIndex++];
+                assert(Math.hypot(game.body!.position.x-point.x, game.body!.position.y-point.y, game.body!.position.z-point.z) < 1e-8);
+            }
+            if(pointIndex === points.length) break;
+        }
+        assert.equal(pointIndex, points.length);
+        assert(game.durationMs <= 950);
+        assert.equal(game.snapshot.mode, "flight");
+        const repeat = game.preview(angle, 0.7); assert.deepEqual(repeat, points);
+        game.dispose();
+    }
+});
 test("overshooting or missing the bin costs one life, not a basket", () => {
     const game = new TaraRound(); game.start(); game.flick(0, 0.9); settle(game);
     assert.equal(game.snapshot.recycled, 0); assert.equal(game.snapshot.mistakes, 1); assert.equal(game.snapshot.score, 0); game.dispose();

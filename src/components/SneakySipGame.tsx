@@ -8,7 +8,7 @@ import { useGameSession } from "../hooks/useGameSession";
 import GameScoreControls from "./GameScoreControls";
 import Leaderboard from "./Leaderboard";
 
-const initial: SneakyViewState = { ...initialSneakySnapshot(), reactionPlaying: false };
+const initial: SneakyViewState = { ...initialSneakySnapshot(), reactionPlaying: false, entering: false };
 export default function SneakySipGame({ onClose, onNinja, onTara }: { onClose: () => void; onNinja: () => void; onTara?: () => void }) {
     const root = useRef<HTMLElement>(null), mount = useRef<HTMLDivElement>(null), primary = useRef<HTMLButtonElement>(null), holdButton = useRef<HTMLButtonElement>(null);
     const api = useRef<SneakyScene | null>(null), sources = useRef(new Set<string>());
@@ -131,7 +131,7 @@ export default function SneakySipGame({ onClose, onNinja, onTara }: { onClose: (
         </div>
         <div className="sneaky-bottom">
             <div className="sneaky-sip-progress"><span>{playing ? state.holding ? "Võtad pitsi…" : state.gaze === "watching" ? "Püsi paigal." : "Pudel peidus." : state.phase === "caught" ? "Vahele jäid!" : won ? "Kõik tasemed läbitud!" : "Pudel peidus."}</span><progress value={state.progress} max={1} aria-label="Järgmine pits" /></div>
-            <button ref={holdButton} className="sneaky-hold" type="button" disabled={!playing || loading} aria-label="Hoia pudelit" aria-pressed={state.holding} aria-describedby="sneaky-keyboard" title="Hoia hiire, puute või tühikuga; vabasta pudeli peitmiseks"
+            <button ref={holdButton} className="sneaky-hold" type="button" disabled={!playing || loading || state.entering} aria-label="Hoia pudelit" aria-pressed={state.holding} aria-describedby="sneaky-keyboard" title="Hoia hiire, puute või tühikuga; vabasta pudeli peitmiseks"
                 onPointerDown={event => { if (event.button !== 0) return; event.preventDefault(); event.currentTarget.focus({ preventScroll: true }); event.currentTarget.setPointerCapture(event.pointerId); changeHold(`pointer-${event.pointerId}`, true); }}
                 onPointerUp={event => { changeHold(`pointer-${event.pointerId}`, false); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
                 onPointerCancel={event => changeHold(`pointer-${event.pointerId}`, false)} onLostPointerCapture={event => changeHold(`pointer-${event.pointerId}`, false)} onContextMenu={event => event.preventDefault()}

@@ -35,6 +35,7 @@ export class TaraRound {
     private bankKick: Vec3 | null = null;
     private events: TaraEvent[] = [];
     private eventId = 0;
+    private predictor: TaraRound | null = null;
     constructor(private random = Math.random) {
         const floorMaterial = new Material("floor"), wallMaterial = new Material("wall"), binMaterial = new Material("bin");
         this.world.defaultContactMaterial.friction = 0.3;
@@ -59,6 +60,24 @@ export class TaraRound {
     }
     get snapshot(): TaraSnapshot { return { ...this.state, upcoming: [...this.state.upcoming] }; }
     get durationMs() { return Math.round(this.elapsed * 1000); }
+    preview(angle: number, power: number) {
+        const prediction = this.predictor ??= new TaraRound(() => 0.5);
+        prediction.start();
+        prediction.state.current = this.state.current;
+        prediction.bin.position.copy(this.bin.position); prediction.bin.aabbNeedsUpdate = true;
+        const points = [{ ...TARA_ORIGIN, bounced: false }];
+        if (!prediction.flick(angle, power)) return points;
+        let end = 0.72, bounced = false;
+        // Same colliders, bottle shape, tumble and spring impulse as the real throw.
+        for (let step = 1; step <= Math.ceil(end * 120); step++) {
+            prediction.update(1 / 120);
+            const bank = prediction.drainEvents().some(event => event.type === "bank");
+            if (bank && !bounced) { bounced = true; end = Math.min(0.94, step / 120 + 0.2); }
+            if (step % 3 === 0 || bank) points.push({ ...prediction.body!.position, bounced });
+            if (prediction.state.mode !== "flight") break;
+        }
+        return points;
+    }
     start() {
         if (this.body) this.world.removeBody(this.body); this.body = null;
         this.queue = Array.from({ length: TARA_TOTAL }, (_, index) => TARA_VODKA_SLOTS.some(slot => slot === index) ? "vodka" : (["limpa", "arctic", "mahl"] as const)[Math.min(2, Math.floor(this.random() * 3))]);
@@ -132,5 +151,5 @@ export class TaraRound {
     }
     get placingProgress() { return this.state.mode === "placing" ? Math.min(1, (this.elapsed - this.shotStarted) / 0.5) : this.state.mode === "result" && this.state.current === "vodka" ? 1 : 0; }
     drainEvents() { const events = this.events; this.events = []; return events; }
-    dispose() { for (const body of [...this.world.bodies]) this.world.removeBody(body); this.body = null; this.events = []; }
+    dispose() { this.predictor?.dispose(); this.predictor = null; for (const body of [...this.world.bodies]) this.world.removeBody(body); this.body = null; this.events = []; }
 }

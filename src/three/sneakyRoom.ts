@@ -37,9 +37,9 @@ export function createSneakyRoom(parent: THREE.Scene) {
     box(scene, [1.58, 0.025, 0.66], [-3.25, 0.66, -2.72], ink, 0.008);
     const tv = box(scene, [1.85, 1.18, 0.09], [-3.2, 1.55, -2.8], ink, 0.025); tv.rotation.y = 0.2;
     const screen = new THREE.MeshBasicMaterial({ color: 0x91b9bc });
-    box(tv, [1.74, 1.05, 0.015], [0, 0, 0.055], screen, 0.01);
-    box(tv, [0.85, 0.035, 0.02], [-0.25, -0.25, 0.075], white, 0.005);
-    box(tv, [0.52, 0.035, 0.02], [-0.41, -0.35, 0.075], white, 0.005);
+    const tvScreen = new THREE.MeshBasicMaterial({ color: 0x91b9bc, toneMapped: false });
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 1.05), tvScreen);
+    display.position.z = 0.055; tv.add(display);
     limb(scene, [-3.2, 0.7, -2.8], [-3.2, 0.97, -2.8], 0.035, ink);
     box(scene, [0.65, 0.04, 0.3], [-3.2, 0.7, -2.8], ink, 0.015);
 
@@ -54,10 +54,11 @@ export function createSneakyRoom(parent: THREE.Scene) {
         limb(scene, [-1.95, 0.4, -3], [-1.95 + Math.cos(angle) * 0.26, height, -3 + Math.sin(angle) * 0.22], 0.012, green);
         const leaf = ball(scene, [0.1, 0.23, 0.025], [-1.95 + Math.cos(angle) * 0.3, height + 0.1, -3 + Math.sin(angle) * 0.25], green); leaf.rotation.set(0.3, angle, Math.cos(angle) * 0.7);
     }
-    box(scene, [1.25, 1.55, 0.06], [-0.7, 2.7, -3.54], ink, 0.01);
-    box(scene, [1.13, 1.43, 0.03], [-0.7, 2.7, -3.49], white, 0.005);
-    box(scene, [0.24, 0.96, 0.02], [-0.96, 2.7, -3.46], red, 0.002);
-    box(scene, [0.34, 0.24, 0.02], [-0.53, 2.34, -3.46], ink, 0.002);
+    const wallArt = new THREE.Group(); scene.add(wallArt);
+    box(wallArt, [1.25, 1.55, 0.06], [-0.7, 2.7, -3.54], ink, 0.01);
+    box(wallArt, [1.13, 1.43, 0.03], [-0.7, 2.7, -3.49], white, 0.005);
+    box(wallArt, [0.24, 0.96, 0.02], [-0.96, 2.7, -3.46], red, 0.002);
+    box(wallArt, [0.34, 0.24, 0.02], [-0.53, 2.34, -3.46], ink, 0.002);
 
     const person = new THREE.Group(); person.position.set(0.65, 0.054, -1.95); person.rotation.y = -0.25; parent.add(person);
     const upperBody = new THREE.Group(); person.add(upperBody);
@@ -115,7 +116,7 @@ export function createSneakyRoom(parent: THREE.Scene) {
     leftArm.children.forEach(child => child.position.sub(leftArm.position));
     upperBody.position.y = 0.9;
     upperBody.children.forEach(child => { child.position.y -= 0.9; });
-    return { head, person, torso, brows, mouth, handle, phone, hand, questionArm, leftArm, upperBody, walkLegs, rightUpper, rightLower, rightFist, leftUpper, leftLower, leftFist, interior: scene, sofa, sofaClearance, seatedLegs, standingLegs };
+    return { head, person, torso, brows, mouth, handle, phone, hand, questionArm, leftArm, upperBody, walkLegs, rightUpper, rightLower, rightFist, leftUpper, leftLower, leftFist, interior: scene, sofa, sofaClearance, seatedLegs, standingLegs, tvScreen, tv, wallArt };
 }
 
 export function poseSneakyCharacter(actors: ReturnType<typeof createSneakyRoom>, state: SneakySnapshot, headYaw: number, elapsed: number, animated: boolean) {
