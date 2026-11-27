@@ -16,7 +16,6 @@ export class NinjaRound {
     private state:NinjaSnapshot = { phase:"ready", score:0, mistakes:0, seconds:ROUND_SECONDS, combo:0, bestCombo:0, reason:null };
     private accumulator = 0;
     private nextWave = 0.5;
-    private wave = 0;
     private lastStroke = -1;
     private lastHit = -Infinity;
     private events:NinjaEvent[] = [];
@@ -26,7 +25,7 @@ export class NinjaRound {
         Matter.Composite.clear(this.physics.world, false);
         Matter.Engine.clear(this.physics);
         this.targets.clear(); this.events = []; this.elapsed = 0; this.accumulator = 0;
-        this.nextWave = 0.5; this.wave = 0; this.lastStroke = -1; this.lastHit = -Infinity;
+        this.nextWave = 0.5; this.lastStroke = -1; this.lastHit = -Infinity;
         this.state = { phase:"running", score:0, mistakes:0, seconds:ROUND_SECONDS, combo:0, bestCombo:0, reason:null };
     }
     pause() { if (this.state.phase === "running") this.state.phase = "paused"; }
@@ -93,17 +92,21 @@ export class NinjaRound {
             this.state.seconds = Math.max(0, Math.ceil(ROUND_SECONDS - this.elapsed));
             if (this.elapsed >= ROUND_SECONDS) { this.state.phase = "over"; this.state.reason = "time"; break; }
             if (this.elapsed >= this.nextWave) {
-                const count = this.elapsed < 20 ? 2 : 3;
+                const count = this.elapsed < 30 ? 2 : 3;
+                const progress = Math.min(1, this.elapsed / ROUND_SECONDS);
                 const size = targetSize(this.width);
                 const center = this.width * (0.38 + this.random() * 0.24);
+                let hasDanger = false;
                 for (let i=0;i<count;i++) {
-                    const danger = this.elapsed > 3 && this.random() < 0.14 + this.elapsed / 230;
+                    // Leave a safe target in every wave, with time to learn before hazards appear.
+                    const danger: boolean = !hasDanger && this.elapsed >= 7 && this.random() < 0.10 + progress * 0.12;
+                    hasDanger ||= danger;
                     const kinds:NinjaKind[] = ["limpa", "arctic", "mahl"];
                     const kind = danger ? "vodka" : kinds[Math.min(2, Math.floor(this.random() * 3))];
-                    const x = Math.max(size * 0.7, Math.min(this.width - size * 0.7, center + (i - (count - 1) / 2) * size * 0.9));
+                    const x = Math.max(size * 0.7, Math.min(this.width - size * 0.7, center + (i - (count - 1) / 2) * size));
                     this.launch(kind, x);
                 }
-                this.wave++; this.nextWave = this.elapsed + Math.max(0.65, 1.4 - this.wave * 0.025);
+                this.nextWave = this.elapsed + 1.65 - progress * 0.7;
             }
             Matter.Engine.update(this.physics, STEP);
             for (const target of this.targets.values()) {

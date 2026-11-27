@@ -21,6 +21,7 @@ export function createSneakySound() {
         },
         sip() { tone(340, 0, 0.09, 0.025); tone(470, 0.08, 0.08, 0.015); },
         caught() { tone(125, 0, 0.35, 0.06, "triangle"); tone(87, 0.12, 0.5, 0.05, "triangle"); },
+        impact(index: number) { tone(index ? 84 : 105, 0, 0.12, 0.075, "triangle"); tone(420, 0, 0.055, 0.035, "sawtooth"); },
         mute(value: boolean) { muted = value; if (value) active.forEach(node => { try { node.stop(); } catch { /* Already stopped. */ } }); },
         dispose() { active.forEach(node => { try { node.stop(); } catch { /* Already stopped. */ } }); active.clear(); if (context) void context.close().catch(() => {}); },
     };

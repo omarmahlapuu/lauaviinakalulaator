@@ -87,6 +87,43 @@ test("the 45-second limit ends a successful round and restart clears everything"
     assert.deepEqual(game.drainEvents(),[]);game.dispose();
 });
 
+test("waves ramp gently, delay triples until 30 seconds, and always leave safe targets", () => {
+    const game = new NinjaRound(800,600,() => 0); game.start();
+    const waves = [];
+    const launch = game.launch.bind(game);
+    game.launch = (kind,x) => {
+        let wave = waves.at(-1);
+        if (!wave || wave.time !== game.elapsed) {
+            wave = { time:game.elapsed, kinds:[] }; waves.push(wave);
+        }
+        wave.kinds.push(kind);
+        return launch(kind,x);
+    };
+    for(let i=0;i<ROUND_SECONDS*60+2;i++) {
+        Matter.Composite.clear(game.physics.world,false);game.targets.clear();game.update(1/60);
+    }
+    assert(waves.length > 25 && waves.length < 40);
+    assert(waves.some(wave=>wave.time>=30));
+    for(let i=0;i<waves.length;i++) {
+        const wave = waves[i];
+        assert.equal(wave.kinds.length,wave.time<30?2:3);
+        assert(wave.kinds.filter(kind=>kind==="vodka").length<=1);
+        assert(wave.kinds.some(kind=>kind!=="vodka"));
+        if(wave.time<7)assert(!wave.kinds.includes("vodka"));
+        else assert(wave.kinds.includes("vodka"));
+        if(i>0) {
+            const previous=waves[i-1];
+            const expected=1.65-previous.time/ROUND_SECONDS*0.7;
+            assert(wave.time-previous.time>=expected-1e-8);
+            assert(wave.time-previous.time<expected+1/60+1e-8);
+        }
+    }
+    game.start();
+    for(let i=0;i<40;i++)game.update(1/60);
+    assert([...game.targets.values()].every(item=>item.kind!=="vodka"));
+    game.dispose();
+});
+
 test("best score survives rounds, never decreases, and tolerates blocked/invalid storage", () => {
     const old=globalThis.localStorage,storage=new Map();
     try {

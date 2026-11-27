@@ -7,6 +7,7 @@ import type { ScoreStore } from "../../src/server/scoreStore";
 import { createHmac, randomUUID } from "node:crypto";
 import { normalizeGame, type Result } from "../../src/server/gameSecurity";
 import { SneakyRound } from "../../src/game/sneakyRound";
+import { SNEAKY_CAMPAIGN_VERSION, SNEAKY_LEVELS } from "../../src/game/sneakyLevels";
 import { TaraRound } from "../../src/game/taraRound";
 import type { GameId } from "../../src/types";
 
@@ -127,13 +128,44 @@ test("signed tickets carry their game and old signed slicing tickets remain vali
 const sneakyResult = { score: 3, bestCombo: 0, durationMs: 4200, mistakes: 1, reason: "caught", dodges: 0 };
 const taraResult = { score: 165, bestCombo: 0, durationMs: 40000, mistakes: 0, reason: "complete", recycled: 12, saved: 3, completed: 15 };
 test("sneaky validation accepts real caught/time outcomes and rejects impossible sips or dodges", () => {
-    const round = new SneakyRound(() => 0.5); round.start(); round.hold(true);
+    const round = new SneakyRound(() => 0.5); round.start();
+    for (let i = 0; i < 120; i++) round.update(1 / 120);
+    round.hold(true);
     for (let i = 0; i < 600 && round.snapshot.phase === "running"; i++) round.update(1 / 120);
     const actual = { ...sneakyResult, score: round.snapshot.score, durationMs: Math.round(round.elapsed * 1000), dodges: round.snapshot.dodges };
     assert.equal(validateResult(actual, actual.durationMs + 100, "sneaky").score, actual.score);
     assert.deepEqual(validateResult(sneakyResult, 5000, "sneaky").details, { dodges: 0 });
     assert.equal(validateResult({ ...sneakyResult, score: 20, reason: "time", mistakes: 0, durationMs: 45000, dodges: 6 }, 46000, "sneaky").score, 20);
     for (const patch of [{ score: 43 }, { score: 20 }, { bestCombo: 1 }, { dodges: 9 }, { dodges: -1 }, { reason: "mistakes" }, { reason: "time" }, { mistakes: 0 }, { durationMs: 2500 }]) assert.throws(() => validateResult({ ...sneakyResult, ...patch }, 46000, "sneaky"));
+});
+test("seven-level sneaky campaign results validate throughout and retain legacy compatibility", () => {
+    const round = new SneakyRound(() => 0.5); round.start();
+    for (let index = 0; index < SNEAKY_LEVELS.length; index++) {
+        for (let frame = 0; frame < SNEAKY_LEVELS[index].seconds * 120 + 10 && round.snapshot.phase === "running"; frame++) {
+            round.hold(round.snapshot.gaze === "away"); round.update(1 / 120);
+        }
+        assert.equal(round.snapshot.completed, index + 1);
+        if (index < SNEAKY_LEVELS.length - 1) round.nextLevel();
+    }
+    const submission = { score: round.snapshot.score, bestCombo: 0, durationMs: Math.round(round.elapsed * 1000), mistakes: 0, reason: "complete", dodges: round.snapshot.dodges, campaign: SNEAKY_CAMPAIGN_VERSION, level: 6, completed: 7, levelScores: round.snapshot.levelScores };
+    assert.equal(validateResult(submission, submission.durationMs + 500, "sneaky").details?.completed, 7);
+    assert(submission.score >= 124); assert.equal(submission.durationMs, 312000);
+    for (const patch of [{ score: 999 }, { level: 7 }, { completed: 6 }, { campaign: 6 }, { durationMs: 1000 }, { mistakes: 1 }, { level: -1 }, { dodges: 999 }, { reason: "time" }, { levelScores: [33, 0, 0, 0, 0, 0, 0] }, { levelScores: [3, 4] }]) assert.throws(() => validateResult({ ...submission, ...patch }, 313000, "sneaky"));
+    const timeout = new SneakyRound(); timeout.start();
+    for (let frame = 0; frame < 3601; frame++) timeout.update(1 / 120);
+    assert.equal(validateResult({ ...submission, score: 0, level: 0, completed: 0, durationMs: 30000, reason: "time", dodges: timeout.snapshot.dodges, levelScores: [0, 0, 0, 0, 0, 0, 0] }, 31000, "sneaky").score, 0);
+    assert.throws(() => validateResult({ ...submission, score: 0, level: 0, completed: 0, durationMs: 4000, reason: "time", dodges: 0, levelScores: [0, 0, 0, 0, 0, 0, 0] }, 31000, "sneaky"));
+    assert.equal(validateResult({ ...sneakyResult, campaign: 1, level: 0, completed: 0, score: 2 }, 5000, "sneaky").score, 2);
+    assert.equal(validateResult({ ...sneakyResult, campaign: 2, level: 0, completed: 0, levelScores: [3, 0, 0, 0, 0, 0] }, 5000, "sneaky").score, 3);
+    assert.equal(validateResult({ ...submission, level: 1, completed: 1, score: 20, reason: "time", durationMs: 66000, dodges: 3, levelScores: [20, 0, 0, 0, 0, 0, 0] }, 67000, "sneaky").details?.completed, 1);
+    assert.throws(() => validateResult({ ...submission, score: 122, levelScores: [2, 20, 20, 20, 20, 20, 20] }, 203000, "sneaky"));
+    assert.equal(validateResult({ ...submission, campaign: 2, level: 5, completed: 6, score: 60, durationMs: 172000, dodges: 12, levelScores: [10, 10, 10, 10, 10, 10] }, 173000, "sneaky").details?.completed, 6);
+    assert.equal(validateResult({ ...submission, campaign: 1, level: 5, completed: 6, score: 33, durationMs: 70000, dodges: 6 }, 71000, "sneaky").score, 33);
+    const previous = { ...submission, campaign: 3, score: 36, durationMs: 202000, dodges: 10, levelScores: [3, 3, 4, 5, 6, 7, 8] };
+    assert.equal(validateResult(previous, 203000, "sneaky").score, 36);
+    assert.throws(() => validateResult({ ...previous, campaign: SNEAKY_CAMPAIGN_VERSION }, 203000, "sneaky"));
+    assert.equal(validateResult({ ...submission, level: 0, completed: 0, score: 4, reason: "time", durationMs: 30000, dodges: 3, levelScores: [4, 0, 0, 0, 0, 0, 0] }, 31000, "sneaky").score, 4);
+    assert.equal(validateResult({ ...submission, campaign: 4, score: 56, durationMs: 202000, dodges: 10, levelScores: [5, 5, 6, 8, 9, 11, 12] }, 203000, "sneaky").score, 56);
 });
 test("tara validation accepts real physics rounds and rejects inconsistent totals, scores or queue slots", () => {
     const round = new TaraRound(() => 0.99); round.start();
@@ -165,6 +197,27 @@ test("all games save to their own category and leaderboard requests stay game-sc
         assert.equal(data.entries.length, 1); assert.equal(data.entries[0].score, score);
     }
     assert.deepEqual(selectedGames, ["ninja", "sneaky", "tara"]);
+});
+test("later higher scores use fresh round IDs and save for all three games", async () => {
+    const { api, request, records } = setup(), identity = createSecurity(secret).identity();
+    const cookie = `lv-player=${identity.cookie}`, security = createSecurity(secret, () => Date.now() - 60000);
+    for (const [game, first, second] of [
+        ["ninja", result, { ...result, score: 200 }],
+        ["sneaky", { ...sneakyResult, score: 2 }, sneakyResult],
+        ["tara", taraResult, { ...taraResult, score: 175 }],
+    ] as const) {
+        const firstToken = security.start(identity.id, "Replay Test", game), nextToken = security.start(identity.id, "Replay Test", game);
+        assert.notEqual(firstToken, nextToken);
+        for (const [token, submission] of [[firstToken, first], [nextToken, second]] as const) {
+            const response = await api(request("games/finish", { ...submission, token, game }, cookie), "finish");
+            assert.equal(response.status, 200); assert.equal((await response.json()).saved, true);
+        }
+        const saved = records.filter(row => row.ticket.game === game);
+        assert.deepEqual(saved.map(row => row.result.score), [first.score, second.score]);
+        const duplicate = await api(request("games/finish", { ...second, token: nextToken, game }, cookie), "finish");
+        assert.equal((await duplicate.json()).duplicate, true);
+    }
+    assert.equal(records.length, 6); assert.equal(new Set(records.map(row => row.ticket.id)).size, 6);
 });
 test("cross-game token reuse and unknown games are rejected before saving", async () => {
     const { api, request, records } = setup(), security = createSecurity(secret), identity = security.identity(), cookie = `lv-player=${identity.cookie}`;

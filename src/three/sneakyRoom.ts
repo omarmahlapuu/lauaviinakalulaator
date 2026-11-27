@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { SneakySnapshot } from "../game/sneakyRound";
 
-export function createSneakyRoom(scene: THREE.Scene) {
+export function createSneakyRoom(parent: THREE.Scene) {
+    const scene = new THREE.Group(); parent.add(scene);
     const material = (color: number, roughness = 0.75) => new THREE.MeshStandardMaterial({ color, roughness });
     const white = material(0xf8f9f8), fabric = material(0xdbdfdd), red = material(0xcf2839), ink = material(0x25282b);
     const skin = material(0xefba9b, 0.65), hair = material(0x362a2c, 0.4), green = material(0x51866b), gold = material(0xc4a457, 0.3);
@@ -24,12 +25,13 @@ export function createSneakyRoom(scene: THREE.Scene) {
     box(scene, [13, 6, 0.15], [0, 2.8, -3.7], white);
     box(scene, [0.15, 6, 10], [-4.7, 2.8, -0.4], white);
     box(scene, [5, 0.018, 3.5], [0.4, 0.005, -0.9], material(0xeff0ed), 0.008);
-    for (const x of [-0.95, 2.6]) for (const z of [-2.45, -1.5]) box(scene, [0.08, 0.25, 0.08], [x, 0.15, z], ink, 0.01);
-    box(scene, [4, 0.45, 1.25], [0.8, 0.45, -2], fabric, 0.15);
-    box(scene, [4.1, 0.85, 0.35], [0.8, 1.05, -2.55], fabric, 0.12);
-    for (const x of [-1.15, 2.75]) box(scene, [0.3, 0.7, 1.4], [x, 0.72, -1.98], fabric, 0.1);
-    for (const x of [-0.45, 0.8, 2.05]) box(scene, [1.17, 0.16, 1.05], [x, 0.73, -1.92], white, 0.07);
-    const pillow = box(scene, [0.6, 0.58, 0.18], [2.13, 1.09, -2.3], red, 0.1); pillow.rotation.z = -0.16;
+    const sofa = new THREE.Group(); sofa.name = "sofa"; scene.add(sofa);
+    for (const x of [-0.95, 2.6]) for (const z of [-2.45, -1.5]) box(sofa, [0.08, 0.25, 0.08], [x, 0.15, z], ink, 0.01);
+    box(sofa, [4, 0.45, 1.25], [0.8, 0.45, -2], fabric, 0.15);
+    const sofaClearance = [box(sofa, [4.1, 0.85, 0.35], [0.8, 1.05, -2.55], fabric, 0.12)];
+    for (const x of [-1.15, 2.75]) sofaClearance.push(box(sofa, [0.3, 0.7, 1.4], [x, 0.72, -1.98], fabric, 0.1));
+    for (const x of [-0.45, 0.8, 2.05]) box(sofa, [1.17, 0.16, 1.05], [x, 0.73, -1.92], white, 0.07);
+    const pillow = box(sofa, [0.6, 0.58, 0.18], [2.13, 1.09, -2.3], red, 0.1); pillow.rotation.z = -0.16;
 
     box(scene, [1.6, 0.6, 0.65], [-3.25, 0.34, -2.72], white);
     box(scene, [1.58, 0.025, 0.66], [-3.25, 0.66, -2.72], ink, 0.008);
@@ -57,26 +59,34 @@ export function createSneakyRoom(scene: THREE.Scene) {
     box(scene, [0.24, 0.96, 0.02], [-0.96, 2.7, -3.46], red, 0.002);
     box(scene, [0.34, 0.24, 0.02], [-0.53, 2.34, -3.46], ink, 0.002);
 
-    const person = new THREE.Group(); person.position.set(0.65, 0, -1.95); person.rotation.y = -0.25; scene.add(person);
-    const torso = box(person, [0.65, 0.75, 0.38], [0, 1.22, 0], red, 0.16);
+    const person = new THREE.Group(); person.position.set(0.65, 0.054, -1.95); person.rotation.y = -0.25; parent.add(person);
+    const upperBody = new THREE.Group(); person.add(upperBody);
+    const torso = box(upperBody, [0.65, 0.75, 0.38], [0, 1.22, 0], red, 0.16);
     torso.rotation.x = 0.04;
-    limb(person, [0, 1.52, 0], [0, 1.76, 0.02], 0.1, skin);
+    limb(upperBody, [0, 1.52, 0], [0, 1.76, 0.02], 0.1, skin);
+    const seatedLegs = new THREE.Group(), standingLegs = new THREE.Group(); person.add(seatedLegs, standingLegs);
+    const walkLegs: THREE.Group[] = [];
+    standingLegs.visible = false;
     for (const x of [-0.18, 0.18]) {
-        limb(person, [x, 0.86, 0], [x, 0.68, 0.64], 0.135, ink);
-        limb(person, [x, 0.68, 0.64], [x, 0.22, 0.73], 0.1, ink);
-        box(person, [0.25, 0.16, 0.44], [x, 0.13, 0.82], white, 0.06);
+        limb(seatedLegs, [x, 0.86, 0], [x, 0.68, 0.64], 0.135, ink);
+        limb(seatedLegs, [x, 0.68, 0.64], [x, 0.13, 0.73], 0.1, ink);
+        box(seatedLegs, [0.25, 0.16, 0.44], [x, 0.04, 0.82], white, 0.06);
+        const leg = new THREE.Group(); leg.position.set(x, 0.94, 0); standingLegs.add(leg); walkLegs.push(leg);
+        limb(leg, [0, 0, 0], [0, -0.74, 0.02], 0.12, ink);
+        box(leg, [0.25, 0.16, 0.4], [0, -0.84, 0.1], white, 0.06);
     }
-    limb(person, [-0.31, 1.49, 0.02], [-0.43, 1.03, 0.18], 0.105, red);
-    limb(person, [-0.43, 1.03, 0.18], [-0.19, 1.08, 0.48], 0.075, skin);
-    const questionArm = new THREE.Group(); questionArm.position.set(0.31, 1.49, 0.02); person.add(questionArm);
-    limb(questionArm, [0, 0, 0], [0.12, -0.45, 0.14], 0.105, red);
-    limb(questionArm, [0.12, -0.45, 0.14], [-0.15, -0.38, 0.48], 0.075, skin);
-    ball(questionArm, [0.075, 0.085, 0.055], [-0.17, -0.37, 0.48], skin);
-    ball(person, [0.075, 0.085, 0.055], [-0.16, 1.12, 0.5], skin);
-    const phone = box(person, [0.18, 0.31, 0.035], [0, 1.23, 0.52], ink, 0.025); phone.rotation.x = -0.3;
+    const leftArm = new THREE.Group(); upperBody.add(leftArm);
+    const leftUpper = limb(leftArm, [-0.31, 1.49, 0.02], [-0.43, 1.03, 0.18], 0.105, red);
+    const leftLower = limb(leftArm, [-0.43, 1.03, 0.18], [-0.19, 1.08, 0.48], 0.075, skin);
+    const questionArm = new THREE.Group(); questionArm.position.set(0.31, 1.49, 0.02); upperBody.add(questionArm);
+    const rightUpper = limb(questionArm, [0, 0, 0], [0.12, -0.45, 0.14], 0.105, red);
+    const rightLower = limb(questionArm, [0.12, -0.45, 0.14], [-0.15, -0.38, 0.48], 0.075, skin);
+    const rightFist = ball(questionArm, [0.075, 0.085, 0.055], [-0.17, -0.37, 0.48], skin);
+    const leftFist = ball(leftArm, [0.075, 0.085, 0.055], [-0.16, 1.12, 0.5], skin);
+    const phone = box(upperBody, [0.18, 0.31, 0.035], [0, 1.23, 0.52], ink, 0.025); phone.rotation.x = -0.3;
     box(phone, [0.14, 0.25, 0.009], [0, 0, 0.024], screen, 0.01);
 
-    const head = new THREE.Group(); head.position.set(0, 1.96, 0.02); head.rotation.y = -1; person.add(head);
+    const head = new THREE.Group(); head.position.set(0, 1.96, 0.02); head.rotation.y = -1; upperBody.add(head);
     ball(head, [0.33, 0.4, 0.3], [0, 0.02, -0.05], hair);
     ball(head, [0.285, 0.35, 0.245], [0, -0.02, 0.07], skin);
     for (const x of [-0.29, 0.29]) {
@@ -100,7 +110,12 @@ export function createSneakyRoom(scene: THREE.Scene) {
     limb(hand, [0.09, -0.1, 0.025], [0.19, -0.32, 0.04], 0.09, skin);
     ball(hand, [0.13, 0.14, 0.09], [0.07, -0.035, 0.045], skin);
     for (let i = 0; i < 4; i++) limb(hand, [-0.08, 0.055 - i * 0.045, 0.09], [0.11, 0.07 - i * 0.045, 0.11], 0.021, skin);
-    return { head, person, torso, brows, mouth, handle, phone, hand, questionArm };
+    // Move pivots without changing the original seated or standing silhouette.
+    leftArm.position.set(-0.31, 1.49, 0.02);
+    leftArm.children.forEach(child => child.position.sub(leftArm.position));
+    upperBody.position.y = 0.9;
+    upperBody.children.forEach(child => { child.position.y -= 0.9; });
+    return { head, person, torso, brows, mouth, handle, phone, hand, questionArm, leftArm, upperBody, walkLegs, rightUpper, rightLower, rightFist, leftUpper, leftLower, leftFist, interior: scene, sofa, sofaClearance, seatedLegs, standingLegs };
 }
 
 export function poseSneakyCharacter(actors: ReturnType<typeof createSneakyRoom>, state: SneakySnapshot, headYaw: number, elapsed: number, animated: boolean) {

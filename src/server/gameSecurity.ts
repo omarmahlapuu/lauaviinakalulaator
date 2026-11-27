@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { GameId } from "../types";
 import type { FinishReason } from "../game/gameResults";
 import { TARA_TOTAL, TARA_VODKA_SLOTS } from "../game/taraCatalog";
+import { SNEAKY_BASE_LEVELS, SNEAKY_CAMPAIGN_VERSION, SNEAKY_LEVELS, SNEAKY_LEGACY_LEVELS, SNEAKY_V4_LEVELS } from "../game/sneakyLevels";
 
 export class ApiError extends Error {
     constructor(public status: number, message: string) { super(message); }
@@ -62,13 +63,44 @@ export function createSecurity(secret: string, now = Date.now) {
     };
 }
 
-export type Result = { score: number; bestCombo: number; durationMs: number; mistakes: number; reason: FinishReason; details?: Record<string, number> };
+export type Result = { score: number; bestCombo: number; durationMs: number; mistakes: number; reason: FinishReason; details?: Record<string, number | number[]> };
 export function validateResult(value: Record<string, unknown>, elapsed: number, game: GameId = "ninja"): Result {
     const { score, bestCombo, durationMs, mistakes, reason } = value;
     if (![score, bestCombo, durationMs, mistakes].every(Number.isSafeInteger)) throw new ApiError(400, "Vigane mängutulemus.");
     const result = { score, bestCombo, durationMs, mistakes, reason } as Result;
     if (result.durationMs < 500 || result.durationMs > elapsed + 1000) throw new ApiError(400, "Vigane mängutulemus.");
     if (game === "sneaky") {
+        if (value.campaign === 2 || value.campaign === 3 || value.campaign === 4 || value.campaign === SNEAKY_CAMPAIGN_VERSION) {
+            const levels = value.campaign === 2 ? SNEAKY_LEGACY_LEVELS : value.campaign === 3 ? SNEAKY_BASE_LEVELS : value.campaign === 4 ? SNEAKY_V4_LEVELS : SNEAKY_LEVELS;
+            const { level, completed, dodges, levelScores } = value;
+            const invalid = () => { throw new ApiError(400, "Vigane mängutulemus."); };
+            if (![level, completed, dodges].every(Number.isSafeInteger) || (level as number) < 0 || (level as number) >= levels.length || !Array.isArray(levelScores) || levelScores.length !== levels.length || !levelScores.every(Number.isSafeInteger)) return invalid();
+            const index = level as number, scores = levelScores as number[];
+            const previousMs = levels.slice(0, index).reduce((sum, item) => sum + item.seconds * 1000, 0);
+            const endMs = previousMs + levels[index].seconds * 1000;
+            if (scores.some((shots, i) => shots < 0 || (i > index ? shots !== 0 : shots > Math.floor(((i < index ? levels[i].seconds * 1000 : result.durationMs - previousMs) + 50) / 1050)) || i < index && shots < levels[i].target) || scores.reduce((sum, shots) => sum + shots, 0) !== result.score || result.bestCombo !== 0 || result.durationMs > endMs + 100 || (dodges as number) < 0 || (dodges as number) > Math.floor(result.durationMs / 2500)) return invalid();
+            const met = scores[index] >= levels[index].target;
+            const atEnd = result.durationMs >= endMs - 100;
+            const complete = reason === "complete" && index === levels.length - 1 && completed === levels.length && met && result.mistakes === 0 && atEnd;
+            const timeout = reason === "time" && completed === index && !met && result.mistakes === 0 && atEnd;
+            const caught = reason === "caught" && completed === index && result.mistakes === 1 && result.durationMs >= previousMs + 3000;
+            if (!complete && !timeout && !caught) return invalid();
+            return { ...result, details: { campaign: value.campaign as number, level: index, completed: completed as number, dodges: dodges as number, levelScores: [...scores] } };
+        }
+        if (value.campaign !== undefined) {
+            const levels = SNEAKY_LEGACY_LEVELS;
+            const { level, completed, dodges } = value;
+            if (value.campaign !== 1 || ![level, completed, dodges].every(Number.isSafeInteger) || (level as number) < 0 || (level as number) >= levels.length) throw new ApiError(400, "Vigane mängutulemus.");
+            const index = level as number, done = completed as number, config = levels[index];
+            const previousShots = levels.slice(0, index).reduce((total, item) => total + item.target, 0), currentShots = result.score - previousShots;
+            const maximumSeconds = levels.slice(0, index + 1).reduce((total, item) => total + item.seconds, 0);
+            const minimumMs = previousShots * 1050 + config.seconds * 1000;
+            const complete = reason === "complete" && index === levels.length - 1 && done === levels.length && result.score === 33 && result.mistakes === 0;
+            const timeout = reason === "time" && done === index && currentShots >= 0 && currentShots < config.target && result.mistakes === 0 && result.durationMs >= minimumMs - 100;
+            const caught = reason === "caught" && done === index && currentShots >= 0 && currentShots < config.target && result.mistakes === 1 && result.durationMs >= previousShots * 1050 + 3000;
+            if ((!complete && !timeout && !caught) || result.bestCombo !== 0 || result.score < 0 || result.score > 33 || result.score > Math.floor((result.durationMs + 50) / 1050) || result.durationMs > maximumSeconds * 1000 + 100 || (dodges as number) < 0 || (dodges as number) > Math.floor(result.durationMs / 2500)) throw new ApiError(400, "Vigane mängutulemus.");
+            return { ...result, details: { campaign: 1, level: index, completed: done, dodges: dodges as number } };
+        }
         const dodges = value.dodges;
         if (!Number.isSafeInteger(dodges) || (dodges as number) < 0 || (dodges as number) > Math.floor(result.durationMs / 2900) || result.score < 0 || result.score > 42 || result.score > Math.floor((result.durationMs + 50) / 1050) || result.bestCombo !== 0 || result.durationMs > 45100 ||
             (reason === "time" ? result.durationMs < 44900 || result.mistakes !== 0 : reason !== "caught" || result.mistakes !== 1 || result.durationMs < 3000)) throw new ApiError(400, "Vigane mängutulemus.");

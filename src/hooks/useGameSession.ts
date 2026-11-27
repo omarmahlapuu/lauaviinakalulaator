@@ -25,9 +25,9 @@ export function useGameSession(game: GameId) {
         } finally { saveBusy.current = false; if (mounted.current) setSaving(false); }
     }, []);
     const finish = useCallback((result: ScoreSubmission) => {
-        if (submitted.current) return;
+        // Release/resize events can re-emit the previous result while a replay ticket loads.
+        if (submitted.current || startBusy.current || !ticket.current) return;
         submitted.current = true;
-        if (!ticket.current) return;
         pending.current = { ...result, game, token: ticket.current };
         void retrySave();
     }, [game, retrySave]);
@@ -48,8 +48,12 @@ export function useGameSession(game: GameId) {
             }
         } else setStatus("Nimeta mäng: rekord jääb sellesse brauserisse.");
         clearTimeout(timeout);
-        startBusy.current = false;
-        if (mounted.current) { setStarting(false); onStart(); }
+        try {
+            if (mounted.current) onStart();
+        } finally {
+            startBusy.current = false;
+            if (mounted.current) setStarting(false);
+        }
     };
     return { nickname, setNickname: (value: string) => { setNickname(value); setStatus(""); }, starting, saving, status, saveFailed, start, finish, retrySave };
 }

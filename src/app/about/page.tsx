@@ -16,7 +16,8 @@ export default function AboutPage() {
         </section>
         <section id="privaatsus"><h2>Privaatsus</h2>
             <p><strong>Hüüdnimi ja tulemus on edetabelis avalikud.</strong> Salvestame ka mängu näitajad, aja ja pseudonüümse mängija tunnuse. Ära kasuta pärisnime ega kontaktandmeid. Tühja hüüdnimega mängu tulemust serverisse ei saadeta.</p>
-            <p>Brauser mäletab hüüdnime ja rekordeid. Mängija küpsis kestab kuni 365 päeva; kohalik salvestus jääb kuni eemaldamiseni. Vanusevalik säilib vahelehe seansis ja seda serverisse ei saadeta. Reklaamijälgijaid ega eraldi külastusanalüütikat rakenduses pole.</p>
+            <p>Brauser mäletab hüüdnime ja rekordeid. Mängija küpsis kestab kuni 365 päeva; kohalik salvestus jääb kuni eemaldamiseni. Vanusevalik säilib vahelehe seansis ja seda serverisse ei saadeta.</p>
+            <p>Külastusstatistikat ja lehe jõudlust mõõdame Cloudflare Web Analyticsiga. Hüüdnimesid ja mängutulemusi analüütikasse ei saadeta. <a href="https://developers.cloudflare.com/web-analytics/about/" target="_blank" rel="noopener noreferrer">Lähemalt teenusest</a>.</p>
         </section>
     </InfoLayout>;
 }

@@ -40,7 +40,8 @@ SQL Editor if the CLI reports a conflict; share the non-secret error instead.
 
 Deploy the updated code on the existing site. Keep the current `.next` publish
 directory and explicit Next.js adapter. The `netlify/functions` directory adds
-one native scheduled function, `refresh-prices`, alongside the Next.js API.
+the native scheduled function `refresh-prices` and event function
+`deploy-succeeded`, alongside the Next.js API.
 No additional secret or public scraping endpoint is needed. The existing
 private `DATABASE_URL` must be available in the **Functions** environment scope.
 
@@ -56,8 +57,21 @@ outside the correct local hour. This yields three actual refreshes daily,
 including clock-change days; the other cron invocations do not access the DB
 or shops. No manual summer/winter setting change is needed.
 
-The first snapshot appears at the next scheduled time after deployment and
-migration. Until then, the existing JSON backup remains visible as Varuhinnad.
+After every successful production deploy, `deploy-succeeded` immediately
+attempts a refresh regardless of the local hour. Netlify verifies event
+signatures before invoking it; there is no public force-refresh API.
+Preview and branch deploy events are skipped. No new variables or migration
+are needed if scheduled refreshes already work.
+
+The deployment refresh uses the same database lease but does not modify
+`last_slot`, so it neither consumes nor resets scheduled refreshes. If another
+refresh is already running, it logs `already-claimed` and lets that run finish.
+Inspect **Functions > deploy-succeeded** for its separate logs: `ok`, `partial`,
+`failed`, or `already-claimed`. A scraper failure does not roll back the deploy;
+previous prices and their observation dates remain available.
+
+The first snapshot can therefore appear shortly after deployment, once the
+table exists and scraping succeeds. Until then the JSON backup is Varuhinnad.
 Netlify's **Run now** is useful for testing during one of the target local
 hours. Outside those hours it deliberately logs `not-due`; repeating an
 already completed slot logs `already-claimed` without making shop requests.
@@ -94,5 +108,6 @@ Normal scheduled updates need neither a commit nor a redeploy.
 `npm run test:prices` uses fixtures and an in-memory store; it does not read
 `.env.local`, scrape live shops or connect to Supabase.
 
-References: [Netlify scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/),
+References: [Netlify event functions](https://docs.netlify.com/build/functions/trigger-on-events/),
+[Netlify scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/),
 [function execution limits](https://docs.netlify.com/build/functions/configuration/).

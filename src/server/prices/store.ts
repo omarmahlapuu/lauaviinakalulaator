@@ -1,7 +1,7 @@
 import postgres from "postgres";
 import type { PriceStore, Snapshot } from "./refresh";
 
-// Shared only by server routes and the native Netlify scheduled function.
+// Shared only by server routes and native Netlify price-refresh functions.
 let connection: ReturnType<typeof postgres> | undefined;
 function database() {
     if (!process.env.DATABASE_URL) throw new Error("Price database is not configured");
@@ -22,7 +22,7 @@ export const priceStore: PriceStore = {
             on conflict (id) do update set lease_token = excluded.lease_token, lease_until = excluded.lease_until,
                 attempted_at = now(), status = 'running'
             where (price_snapshots.lease_until is null or price_snapshots.lease_until <= now())
-                and (price_snapshots.last_slot is null or price_snapshots.last_slot < ${slot})
+                and (${slot}::text is null or price_snapshots.last_slot is null or price_snapshots.last_slot < ${slot})
             returning snapshot`;
         return rows.length ? { snapshot: rows[0].snapshot as Snapshot | null } : null;
     },
@@ -30,7 +30,7 @@ export const priceStore: PriceStore = {
         const sql = database();
         const rows = await sql`update public.price_snapshots set
             snapshot = coalesce(${snapshot ? sql.json(snapshot) : null}::jsonb, snapshot),
-            last_slot = ${slot}, status = ${status}, finished_at = now(), lease_token = null, lease_until = null
+            last_slot = coalesce(${slot}::text, last_slot), status = ${status}, finished_at = now(), lease_token = null, lease_until = null
             where id = true and lease_token = ${token}::uuid and lease_until > now() returning id`;
         return rows.length > 0;
     },

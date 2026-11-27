@@ -7,19 +7,21 @@ import { readPrices } from "../../src/server/prices/read";
 import { scrapeSource } from "./prices.mjs";
 import fallback from "../../public/prices.json";
 import configs from "../../src/data/priceSources.json";
+import deploySucceeded from "../../netlify/functions/deploy-succeeded";
 
 const now = new Date("2026-11-27T04:00:00Z");
 function memoryStore(initial: Snapshot | null = null) {
     let snapshot = initial, token: string | null = null, lastSlot = "";
-    const finishes: { status: RefreshStatus; slot: string; snapshot: Snapshot | null }[] = [];
+    const finishes: { status: RefreshStatus; slot: string | null; snapshot: Snapshot | null }[] = [];
     let claims = 0;
     const store: PriceStore = {
         async load() { return snapshot; },
-        async claim(slot, id) { claims++; if (token || lastSlot >= slot) return null; token = id; return { snapshot }; },
+        async claim(slot, id) { claims++; if (token || (slot !== null && lastSlot >= slot)) return null; token = id; return { snapshot }; },
         async finish(slot, id, fresh, status) {
             if (token !== id) return false;
             if (fresh) snapshot = fresh;
-            lastSlot = slot; token = null; finishes.push({ status, slot, snapshot: fresh }); return true;
+            if (slot !== null) lastSlot = slot;
+            token = null; finishes.push({ status, slot, snapshot: fresh }); return true;
         },
     };
     return { store, finishes, get claims() { return claims; } };
@@ -47,6 +49,36 @@ test("off-hours do not read the database or scrape shops", async () => {
     const db = memoryStore();
     assert.deepEqual(await refreshPrices(db.store, { now: new Date("2026-11-27T05:00:00Z"), fetchImpl: success }), { status: "not-due" });
     assert.equal(db.claims, 0);
+});
+test("deployments refresh off-hours without consuming or resetting scheduled slots", async () => {
+    const db = memoryStore();
+    await refreshPrices(db.store, { now, fetchImpl: success });
+    const deployedAt = new Date("2026-11-27T05:15:00Z");
+    for (let deploy = 0; deploy < 2; deploy++) {
+        const result = await refreshPrices(db.store, { now: deployedAt, trigger: "deployment", fetchImpl: success });
+        assert.equal(result.status, "ok"); assert.equal(result.updated, 18);
+        assert.equal(result.slot, null);
+    }
+    assert.equal((await db.store.load())!.scrapedAt, deployedAt.toISOString());
+    assert.equal((await refreshPrices(db.store, { now, fetchImpl: success })).status, "already-claimed");
+    const next = await refreshPrices(db.store, { now: new Date("2026-11-27T10:00:00Z"), fetchImpl: success });
+    assert.equal(next.status, "ok");
+    assert.equal(next.slot, "2026-11-27T12");
+});
+test("deployments share the active lease and retain old prices on total outage", async () => {
+    const db = memoryStore(fallback); let requests = 0;
+    const options = { now, trigger: "deployment" as const, fetchImpl: async () => { requests++; return new Response("Unavailable", { status: 503 }); } };
+    const results = await Promise.all([refreshPrices(db.store, options), refreshPrices(db.store, options)]);
+    assert(results.some(result => result.status === "already-claimed"));
+    assert(results.some(result => result.status === "failed"));
+    assert.equal(requests, 18);
+    assert.deepEqual(await db.store.load(), fallback);
+    assert.equal(db.finishes[0].slot, null);
+});
+test("deploy event skips previews and missing production context without touching the database", async () => {
+    for (const payload of [{ context: "deploy-preview" }, { context: "branch-deploy" }, {}, null]) {
+        await deploySucceeded(new Request("https://example.org", { method: "POST", body: JSON.stringify({ payload }) }));
+    }
 });
 test("all 18 configured prices save atomically, with offers and observation times", async () => {
     const db = memoryStore(); const urls: string[] = [];
@@ -127,5 +159,9 @@ test("scheduled function, migration and store contract are server-only with no a
     assert.doesNotMatch(sql, /drop table|game_scores|create policy|insert into/i);
     const store = read("../../src/server/prices/store.ts");
     assert.match(store, /lease_token = \$\{token\}/); assert.match(store, /lease_until > now\(\)/);
+    assert.match(store, /last_slot = coalesce\(\$\{slot\}::text, last_slot\)/);
+    const deploy = read("../../netlify/functions/deploy-succeeded.ts");
+    assert.match(deploy, /payload\?\.context !== "production"/);
+    assert.match(deploy, /trigger: "deployment"/);
     assert.doesNotMatch(store, /create table|alter table/);
 });

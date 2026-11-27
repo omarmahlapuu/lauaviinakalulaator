@@ -28,6 +28,12 @@ tests only read SQL as text and never execute it. `npm run lint`
 and `npm run typecheck` check the code. TypeScript tests use the `tsx` loader;
 Vite is no longer part of the application or test toolchain.
 
+`npm run test:sessions` is an opt-in browser regression for replay score saves
+across all three games, duplicate result events, and retry. It uses the real
+React session hook with mocked HTTP, never Supabase. It requires Playwright
+and a browser; `PLAYWRIGHT_CHANNEL=chrome` selects an installed Chrome, and
+`PLAYWRIGHT_MODULE` can point to an external Playwright module's absolute path.
+
 ## Bottle Model
 
 The default bottle is `public/models/laua-viin.glb`, an optimized copy of the
@@ -174,19 +180,29 @@ safe placement and record-storage tests.
 Open `/mang/vahele-jaid` directly for local testing, or use its game link.
 Hold the red control with mouse/touch, or hold Space, to raise the actual
 Laua Viin GLB and score virtual sips. Release to lower it before being watched.
-A custom articulated Three.js character turns from the television, raises an
-eyebrow, and gestures when she catches you. Head turns, footsteps and a door
-handle give visual and optional synthesized audio warnings. Later warnings
-can be fake-outs. Warnings get shorter over the 45-second round but always
-leave a reaction window; an already-raised bottle takes time to put down.
+A custom articulated Three.js character raises an eyebrow and gestures when
+she catches you. The seven-level campaign visits Elutuba (seated on the sofa),
+Koristuspäev (vacuuming a separate bedroom), kitchen (dishes), garden (yard work),
+Autos (you are the passenger), grocery store and her mother's birthday. Meet
+each quota before its timer ends: 10/30s, 13/36s, 15/40s, 18/44s, 20/48s, 23/54s
+and 25/60s. Shots add a gently increasing, capped left-right POV wobble; reduced
+motion disables it. Visual and optional synthesized audio warnings
+get shorter in later levels; some are fake-outs. An already-raised bottle
+takes time to put down.
 
-Getting caught freezes the scene at MIS SA TEED?; surviving the timer wins.
+Every level runs to the end of its timer: extra shots keep earning points after
+the minimum target is met. Only that level's shots determine advancement.
+Getting caught freezes the scene at MIS SA TEED?, even after meeting a target;
+a missed quota at zero also ends the campaign. Completed levels pause at a
+next-location screen. Finish all seven to win.
 Pause, hidden tabs, window blur and viewport changes stop the round and clear
 held input. Resume requires a fresh hold. Mouse capture, touch cancellation,
 keyboard release and focus loss all release the control safely. Reduced motion
 removes ambient movement and reaction zoom without hiding warning text.
 The local best uses `lauaviin:sneaky:best` and needs no API or database.
 Named rounds also save online in the `sneaky` category, ranked by virtual sips.
+Apply the reviewed campaign constraint migrations yourself before deployment;
+see [campaign setup](SNEAKY_CAMPAIGN.md). No migrations run automatically.
 Run `npm run test:sneaky` for the state-machine,
 character-pose and storage tests.
 
@@ -247,6 +263,12 @@ React app read this configuration. Keys are bottle sizes in litres:
 
 Production prices are refreshed by the native Netlify `refresh-prices` scheduled
 function at 06:00, 12:00 and 17:00 Europe/Tallinn, including daylight saving.
+The `deploy-succeeded` event function also attempts a fresh scrape after every
+successful production deploy, regardless of the time. Preview/branch deploys
+are skipped. It uses the same database lease, preserves scheduled slots, and
+keeps previous prices and observation dates for products that fail to refresh.
+Check its separate Netlify function logs for the result (`ok`, `partial`,
+`failed`, or `already-claimed` when another refresh is running).
 They are stored in Supabase `public.price_snapshots`, then read through
 `GET /api/prices`. Open calculators recheck saved prices every five minutes
 and when returning to the page. Visitors never trigger shop scraping.

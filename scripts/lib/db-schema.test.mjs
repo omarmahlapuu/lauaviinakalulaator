@@ -48,3 +48,55 @@ test("all-games migration extends the table without replacing old scores", () =>
     const store = readFileSync(new URL("../../src/server/scoreStore.ts", import.meta.url), "utf8");
     assert(store.includes("where game_id = ${game}")); assert(store.includes("${ticket.game}"));
 });
+test("campaign migration preserves all legacy game rules and only replaces the score constraint", () => {
+    const campaign = readFileSync(new URL("20261127080000_enable_sneaky_campaign.sql", directory), "utf8");
+    const legacy = readFileSync(new URL("20261127020000_enable_all_game_scores.sql", directory), "utf8");
+    assert.match(campaign, /drop constraint game_scores_game_rules/);
+    assert.match(campaign, /details -> 'campaign' = '1'::jsonb/);
+    assert.match(campaign, /score between 0 and 33/);
+    assert.match(campaign, /array\[30,60,90,118,146,172\]/);
+    assert.doesNotMatch(campaign, /drop table|truncate|delete from|insert into|add column|disable row level security|grant /i);
+    for (const [start, end] of [["when 'ninja' then", "when 'sneaky' then"], ["when 'tara' then", "else false"]]) {
+        const section = source => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
+        assert.equal(section(campaign).trim(), section(legacy).trim());
+    }
+});
+test("full-timer migration adds per-level scores while keeping old rules and schema intact", () => {
+    const timed = readFileSync(new URL("20261127090000_enable_timed_sneaky_scores.sql", directory), "utf8");
+    const legacy = readFileSync(new URL("20261127080000_enable_sneaky_campaign.sql", directory), "utf8");
+    assert.match(timed, /details -> 'campaign' = '2'::jsonb/);
+    assert.match(timed, /jsonb_array_length\(details -> 'levelScores'\) = 6/);
+    assert.match(timed, /duration_ms >= 171900/);
+    assert.match(timed, /array\[0,30,60,90,118,146\]/);
+    const section = source => source.slice(source.indexOf("when 'ninja' then"), source.indexOf("else false")).replace(/--[^\n]*/g, "").replace(/\s+/g, " ").trim();
+    assert.equal(section(timed), section(legacy));
+    assert.doesNotMatch(timed, /drop table|truncate|delete from|insert into|add column|disable row level security|grant /i);
+});
+test("seven-level migration extends the existing trusted rule without rewriting historical migrations", () => {
+    const seven = readFileSync(new URL("20261127100000_enable_seven_sneaky_levels.sql", directory), "utf8");
+    assert.match(seven, /pg_get_expr\(c\.conbin, c\.conrelid\) into strict previous_rule/);
+    assert.match(seven, /previous_rule, seven_level_rule/);
+    assert.match(seven, /coalesce\(\(%s\), false\) or coalesce\(\(%s\), false\)/);
+    assert.match(seven, /details -> 'campaign' = '3'::jsonb/);
+    assert.match(seven, /jsonb_array_length\(details -> 'levelScores'\) = 7/);
+    assert.match(seven, /array\[30,60,90,120,148,176,202\]/);
+    assert.match(seven, /array\[3,3,4,5,6,7,8\]/);
+    assert.doesNotMatch(seven, /drop table|truncate|delete from|insert into|add column|disable row level security|grant /i);
+});
+test("difficulty migration adds higher per-level quotas without changing historical rules", () => {
+    const harder = readFileSync(new URL("20261127110000_increase_sneaky_difficulty.sql", directory), "utf8");
+    assert.match(harder, /details -> 'campaign' = '4'::jsonb/);
+    assert.match(harder, /array\[5,5,6,8,9,11,12\]/);
+    assert.match(harder, /pg_get_expr\(c\.conbin, c\.conrelid\) into strict previous_rule/);
+    assert.match(harder, /previous_rule, harder_rule/);
+    assert.doesNotMatch(harder, /drop table|truncate|delete from|insert into|add column|disable row level security|grant /i);
+});
+test("expanded target migration matches the longer seven-level campaign and preserves prior rules", () => {
+    const expanded = readFileSync(new URL("20261127120000_expand_sneaky_shot_targets.sql", directory), "utf8");
+    assert.match(expanded, /details -> 'campaign' = '5'::jsonb/);
+    assert.match(expanded, /array\[10,13,15,18,20,23,25\]/);
+    assert.match(expanded, /array\[30,66,106,150,198,252,312\]/);
+    assert.match(expanded, /array\[0,30,66,106,150,198,252\]/);
+    assert.match(expanded, /previous_rule, expanded_rule/);
+    assert.doesNotMatch(expanded, /drop table|truncate|delete from|insert into|add column|disable row level security|grant /i);
+});

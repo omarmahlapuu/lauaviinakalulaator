@@ -7,13 +7,14 @@ export type Snapshot = typeof fallback;
 export type RefreshStatus = "ok" | "partial" | "failed";
 export interface PriceStore {
     load(): Promise<Snapshot | null>;
-    claim(slot: string, token: string): Promise<{ snapshot: Snapshot | null } | null>;
-    finish(slot: string, token: string, snapshot: Snapshot | null, status: RefreshStatus): Promise<boolean>;
+    claim(slot: string | null, token: string): Promise<{ snapshot: Snapshot | null } | null>;
+    finish(slot: string | null, token: string, snapshot: Snapshot | null, status: RefreshStatus): Promise<boolean>;
 }
 
-export async function refreshPrices(store: PriceStore, { now = new Date(), token = crypto.randomUUID(), fetchImpl = fetch }: { now?: Date; token?: string; fetchImpl?: typeof fetch } = {}) {
-    const slot = priceSlot(now);
-    if (!slot) return { status: "not-due" as const };
+export async function refreshPrices(store: PriceStore, { now = new Date(), token = crypto.randomUUID(), fetchImpl = fetch, trigger = "schedule" }: { now?: Date; token?: string; fetchImpl?: typeof fetch; trigger?: "schedule" | "deployment" } = {}) {
+    // Deployment refreshes share the lease but never consume a scheduled slot.
+    const slot = trigger === "deployment" ? null : priceSlot(now);
+    if (!slot && trigger === "schedule") return { status: "not-due" as const };
     const lease = await store.claim(slot, token);
     if (!lease) return { status: "already-claimed" as const };
     const previous = lease.snapshot ?? fallback;

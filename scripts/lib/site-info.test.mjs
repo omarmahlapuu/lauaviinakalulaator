@@ -35,3 +35,14 @@ test("privacy link remains available before all three games submit named results
         assert(source.includes("<GameScoreControls")); assert(source.includes("a[href]"));
     }
 });
+test("shared production layout loads one Cloudflare beacon and privacy copy discloses it", () => {
+    const layout = read("src/app/layout.tsx"), privacy = read("src/app/about/page.tsx");
+    assert.match(layout, /import Script from "next\/script"/);
+    assert.match(layout, /process\.env\.NODE_ENV === "production"/);
+    assert.equal((layout.match(/static\.cloudflareinsights\.com\/beacon\.min\.js/g) || []).length, 1);
+    assert.match(layout, /strategy="afterInteractive"/);
+    assert.match(layout, /type="module"/);
+    assert.match(layout, /data-cf-beacon='\{"token":"4f5c5c5e00e24c15ba99dad84a7b492b"\}'/);
+    assert.match(privacy, /Cloudflare Web Analytics/);
+    assert.doesNotMatch(privacy, /eraldi külastusanalüütikat rakenduses pole/);
+});

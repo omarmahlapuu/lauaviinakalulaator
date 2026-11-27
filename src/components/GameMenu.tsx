@@ -7,7 +7,7 @@ import { readTaraBest } from "../game/taraScores";
 
 const games = [
     { id: "tara", name: "Taara Kuningas", description: "Nipsa taara ämbrisse. Hoia Laudur alles.", icon: Recycle, unit: "p", record: readTaraBest },
-    { id: "sneaky", name: "Vahele jäid!", description: "Võta salaja lonks. Ära lase end tabada.", icon: EyeOff, unit: "lonksu", record: readSneakyBest },
+    { id: "sneaky", name: "Vahele jäid!", description: "Seitse taset. Elutoast ema sünnipäevani.", icon: EyeOff, unit: "p", record: readSneakyBest },
     { id: "ninja", name: "Ära puutu laudurit!", description: "Lõika pealekaid. Laudur jäta puutumata.", icon: Swords, unit: "p", record: readNinjaBest },
 ] as const;
 const number = new Intl.NumberFormat("et-EE", { notation: "compact", maximumFractionDigits: 0 });
