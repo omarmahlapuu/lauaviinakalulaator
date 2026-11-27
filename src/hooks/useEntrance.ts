@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 import type { RefObject } from "react";
 
-export const useEntrance = (rootRef: RefObject<HTMLElement>) => {
+export const useEntrance = (rootRef: RefObject<HTMLElement | null>) => {
     useLayoutEffect(() => {
         const root = rootRef.current;
         const motion = window.matchMedia("(prefers-reduced-motion: reduce)");

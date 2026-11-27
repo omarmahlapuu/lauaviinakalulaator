@@ -1,5 +1,33 @@
 # Laua Viina Kalkulaator
 
+## Next.js And Leaderboard
+
+The app uses Next.js App Router with a client-only Three.js experience, plus
+server-side PostgreSQL API routes. Start with `npm ci` and `npm run dev`;
+open http://localhost:3000. `npm run build` builds for production and
+`npm start` serves the build. Node.js 22+ is required.
+
+All three games support optional public nicknames, anonymous HttpOnly browser
+identities, and separate top-20 leaderboards for today, this week, and all time.
+The nickname is remembered across games. Each browser's best score per game
+and period appears once; scores from different games never compete.
+No nickname means local-only play; local records still work without a backend.
+Nicknames are not accounts. Completed named rounds save automatically, with
+a retry button if saving fails.
+
+See [SUPABASE.md](SUPABASE.md) for the generated, user-run Supabase migration
+and exact login/link/preview/apply commands. It has not been applied by Codex.
+[DEPLOYMENT.md](DEPLOYMENT.md) keeps your existing Netlify site/domain and runs
+its Next.js API alongside Supabase PostgreSQL. No automatic schema changes
+run on install, startup, build or tests. Copy the settings in `.env.example`
+into your own `.env.local`; keep all database credentials server-side.
+
+`npm test` runs the existing geometry/animation/game/price tests and API tests
+using an in-memory score repository, never a live database. Migration contract
+tests only read SQL as text and never execute it. `npm run lint`
+and `npm run typecheck` check the code. TypeScript tests use the `tsx` loader;
+Vite is no longer part of the application or test toolchain.
+
 ## Bottle Model
 
 The default bottle is `public/models/laua-viin.glb`, an optimized copy of the
@@ -97,12 +125,69 @@ sequence. Offscreen sections reveal once when scrolled into view; focused
 controls reveal immediately. The bottle enters when its model is ready.
 Reduced motion skips the entrances, and changing inputs never replays them.
 
-## Mini-Game
+## Mini-Games
 
-The header's Minimäng button opens Ära puutu laudurit without resetting the
-calculator. The calculator's renderer pauses while hidden; its soundtrack
+The header's Minimängud button opens a game-selection menu with all three
+games and their local records. Each game's back arrow returns to that menu;
+the menu's back arrow or Escape returns to the calculator without resetting it.
+The selection menu is also available directly at `/mang`.
+The calculator's renderer pauses while hidden; its soundtrack
 keeps playing. The game is sharp regardless of the calculator's blur setting,
 and game actions never increment the virtual-shots counter.
+
+### Taara Kuningas
+
+Open `/mang/taara-kuningas` directly or choose it from Minimängud. Flick the
+provided Limpa, Arctic and Aura models into a real open-topped 3D bin. Cannon-es
+handles the bottles, gravity, bin walls, floor and spring-bumper collisions;
+the game does not decide baskets from an aim percentage or a canned animation.
+The first shot's default aim/power is a valid direct shot. Each successful
+recycle moves the bin 0.26 units farther away, with a strict maximum distance.
+
+Each round has 15 items: 12 chasers and three Laua Viin bottles, never in the
+first three queue slots. A basket earns 10 points, multiplied by side-wall
+bounces (2x for one, capped at 4x). Floor and bin-rim contacts do not earn
+bank bonuses. Only a downward entry through the bin mouth can score.
+Gently drag vodka to the marked storage pad and stop before releasing; its
+border turns green when it is safe to release. Saving one earns 15 points.
+Throwing vodka, setting aside a chaser, or missing the bin costs a life.
+Three mistakes ends the round; clearing the full queue wins.
+
+Mouse/touch flicks include a short trajectory hint. Keyboard players can use
+the direction/power sliders and Viska / Pane kõrvale buttons. Touch cancellation,
+focus loss, hidden tabs and resize cancel incomplete gestures; the latter three
+pause the round until resumed. Pause freezes physics and placement transitions.
+Both other games are accessible from the intro/result links. Scores use the
+independent local key `lauaviin:tara:best`. Named rounds also save online in
+the `tara` category; unnamed rounds need no database. Run `npm run test:tara` for physics, full queues, scoring,
+safe placement and record-storage tests.
+
+### Vahele Jäid!
+
+Open `/mang/vahele-jaid` directly for local testing, or use its game link.
+Hold the red control with mouse/touch, or hold Space, to raise the actual
+Laua Viin GLB and score virtual sips. Release to lower it before being watched.
+A custom articulated Three.js character turns from the television, raises an
+eyebrow, and gestures when she catches you. Head turns, footsteps and a door
+handle give visual and optional synthesized audio warnings. Later warnings
+can be fake-outs. Warnings get shorter over the 45-second round but always
+leave a reaction window; an already-raised bottle takes time to put down.
+
+Getting caught freezes the scene at MIS SA TEED?; surviving the timer wins.
+Pause, hidden tabs, window blur and viewport changes stop the round and clear
+held input. Resume requires a fresh hold. Mouse capture, touch cancellation,
+keyboard release and focus loss all release the control safely. Reduced motion
+removes ambient movement and reaction zoom without hiding warning text.
+The local best uses `lauaviin:sneaky:best` and needs no API or database.
+Named rounds also save online in the `sneaky` category, ranked by virtual sips.
+Run `npm run test:sneaky` for the state-machine,
+character-pose and storage tests.
+
+### Ära Puutu Laudurit!
+
+The intro/result link opens the existing slicing game. Its eye icon returns
+to Vahele jäid! between rounds. The Taara Kuningas link opens the recycling game.
+All three games keep calculator selections intact.
 
 Drag/swipe through Limpa, Arctic and Aura models; each starts at 10 points.
 Additional cuts in the same swipe within 0.4 seconds earn 5 extra points per
@@ -158,31 +243,3 @@ If no saved prices can be loaded, the calculator shows missing prices rather
 than substituting made-up retailer prices.
 
 Run `npm run test:prices` for the price extraction and failure-handling tests.
-
-## Vite Template
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
-
-- Configure the top-level `parserOptions` property like this:
-
-```js
-   parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-   },
-```
-
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list

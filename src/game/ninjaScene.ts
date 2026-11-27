@@ -27,7 +27,7 @@ const releaseModels = (models:THREE.Object3D[]) => {
 
 export const createNinjaScene = async (mount:HTMLElement, onChange:(state:NinjaSnapshot) => void, onFeedback:(feedback:NinjaFeedback) => void, signal:AbortSignal) => {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const loaded = await Promise.allSettled(kinds.map(kind => loader.loadAsync(`${import.meta.env.BASE_URL}models/${kind === "vodka" ? "laua-viin" : `crowd-${kind}`}.glb`)));
+    const loaded = await Promise.allSettled(kinds.map(kind => loader.loadAsync(`/models/${kind === "vodka" ? "laua-viin" : `crowd-${kind}`}.glb`)));
     const models = loaded.flatMap(result => result.status === "fulfilled" ? [result.value.scene] : []);
     if (signal.aborted || loaded.some(result => result.status === "rejected")) {
         releaseModels(models); throw new Error(signal.aborted ? "Cancelled" : "Pudeleid ei saanud laadida.");
@@ -234,6 +234,7 @@ export const createNinjaScene = async (mount:HTMLElement, onChange:(state:NinjaS
     });
     emit();
     return {
+        get durationMs() { return Math.round(round.elapsed * 1000); },
         start() {
             resize(); clearEffects(); round.start(); syncActors(); sound.arm(); pointer = null; emit();
         },

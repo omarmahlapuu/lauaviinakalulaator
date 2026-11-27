@@ -10,7 +10,15 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.next
+.netlify
+.vercel
+.env*
+!.env.example
+*.tsbuildinfo
 *.local
+supabase/.temp/
+supabase/.branches/
 
 # Editor directories and files
 .vscode/*

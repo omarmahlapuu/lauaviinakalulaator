@@ -1,22 +1,15 @@
 import assert from "node:assert/strict";
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import { Document } from "@gltf-transform/core";
-import { createServer } from "vite";
-import { createServer as createHttpServer } from "node:http";
 import * as THREE from "three";
 import { rigBottle } from "./rig-bottle.mjs";
 
-let server, pourPose, createPourAnimation, prepareShotGlass, crowdSlots, crowdCameraLift, shotBlur, idleRotationSpeed;
-before(async () => {
-    server = await createServer({ server: { middlewareMode: true, hmr: { server: createHttpServer() } }, appType: "custom" });
-    ({ pourPose } = await server.ssrLoadModule("/src/three/pourTimeline.ts"));
-    ({ createPourAnimation } = await server.ssrLoadModule("/src/three/pourAnimation.ts"));
-    ({ prepareShotGlass } = await server.ssrLoadModule("/src/three/shotGlass.ts"));
-    ({ crowdSlots, crowdCameraLift } = await server.ssrLoadModule("/src/three/bottleCrowd.ts"));
-    ({ shotBlur } = await server.ssrLoadModule("/src/data/shotEffects.ts"));
-    ({ idleRotationSpeed } = await server.ssrLoadModule("/src/three/idleRotation.ts"));
-});
-after(async () => { await server?.close(); });
+import { pourPose } from "../../src/three/pourTimeline.ts";
+import { createPourAnimation } from "../../src/three/pourAnimation.ts";
+import { prepareShotGlass } from "../../src/three/shotGlass.ts";
+import { crowdSlots, crowdCameraLift } from "../../src/three/bottleCrowd.ts";
+import { shotBlur } from "../../src/data/shotEffects.ts";
+import { idleRotationSpeed } from "../../src/three/idleRotation.ts";
 
 test("stationary crowd preserves exact quantities and keeps every slot behind the action", () => {
     for (const [vodka, chasers] of [[0,0], [2,3], [0,2], [1390,2780]]) {

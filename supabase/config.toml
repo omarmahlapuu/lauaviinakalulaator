@@ -1,0 +1,5 @@
+# Supabase CLI 3.4.0. Remote changes require an explicit --remote command.
+# No seed data or automatic application-startup migrations.
+[db.seed]
+enabled = false
+sql_paths = []

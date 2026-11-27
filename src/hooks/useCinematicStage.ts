@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-export const useCinematicStage = (stageRef: RefObject<HTMLElement>, busy: boolean) => {
+export const useCinematicStage = (stageRef: RefObject<HTMLElement | null>, busy: boolean) => {
     const transition = useRef<Animation | null>(null);
     const cleanup = useRef<(() => void) | null>(null);
     useEffect(() => {

@@ -1,0 +1,122 @@
+.sneaky-shell { position:fixed; inset:0; z-index:110; height:100dvh; display:flex; flex-direction:column; background:#f8faf9; overflow:hidden; }
+.sneaky-header { display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; gap:16px; min-height:68px; padding:8px max(26px,env(safe-area-inset-right)) 8px max(26px,env(safe-area-inset-left)); background:#fff; border-bottom:1px solid var(--line); flex-shrink:0; }
+.sneaky-header h1 { font:700 30px/1.1 "Barlow Condensed",sans-serif; color:var(--red); }
+.sneaky-header-tools { display:flex; align-items:center; gap:4px; }
+.sneaky-hud { display:grid; grid-template-columns:repeat(3,100px) minmax(130px,200px); justify-content:center; align-items:center; gap:32px; padding:14px 24px; min-height:90px; background:#fff; border-bottom:1px solid #dce3df; flex-shrink:0; }
+.sneaky-hud > div { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; }
+.sneaky-hud > div > span { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--muted); }
+.sneaky-hud output { font:700 34px/1 "Barlow Condensed",sans-serif; font-variant-numeric:tabular-nums; }
+.sneaky-hud output small { font:500 14px/1 "Manrope",sans-serif; margin-left:3px; color:var(--muted); }
+.sneaky-hud .is-urgent output { color:var(--red); }
+.sneaky-suspicion { align-self:stretch; justify-content:center; }
+.sneaky-suspicion > div { height:7px; width:100%; overflow:hidden; background:#e6ebe7; border-radius:2px; margin:8px 0; }
+.sneaky-suspicion i { display:block; height:100%; width:100%; transform-origin:left; background:#d49a36; transition:transform 90ms linear; }
+.sneaky-shell[data-gaze="watching"] .sneaky-suspicion i { background:var(--red); }
+.sneaky-stage { position:relative; flex:1; min-height:0; isolation:isolate; }
+.sneaky-world { position:absolute; inset:0; overflow:hidden; }
+.sneaky-world canvas { display:block; width:100%; height:100%; }
+.sneaky-cue { position:absolute; z-index:2; top:22px; left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:9px; width:max-content; max-width:calc(100% - 24px); min-height:44px; padding:9px 18px; background:#ffffffed; border:1px solid #d7e1da; border-radius:4px; color:#356149; font-size:15px; font-weight:800; box-shadow:0 3px 16px #172e2110; }
+.sneaky-shell[data-gaze="warning"] .sneaky-cue { color:#925e11; border-color:#dcb36b; animation:sneaky-alert 200ms ease-out both; }
+.sneaky-shell[data-gaze="watching"] .sneaky-cue { color:var(--red); border-color:var(--red); }
+.sneaky-intro,.sneaky-result { position:absolute; z-index:3; left:5%; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:flex-start; width:350px; max-height:100%; padding:24px 0; gap:19px; overflow-y:auto; }
+.sneaky-kicker { font-size:11px; line-height:1.4; font-weight:800; color:#5c6f64; }
+.sneaky-intro h2,.sneaky-result h2 { font:700 46px/0.97 "Barlow Condensed",sans-serif; color:var(--ink); max-width:100%; }
+.sneaky-rules { list-style:none; display:grid; gap:14px; margin:0; padding:0; max-width:320px; }
+.sneaky-rules li { display:flex; align-items:flex-start; gap:12px; font-size:14px; line-height:1.5; color:#526158; }
+.sneaky-rules svg { color:var(--red); margin-top:1px; }
+.sneaky-rules strong { font-weight:800; color:var(--red); }
+.sneaky-intro .ninja-primary,.sneaky-result .ninja-primary { min-width:190px; }
+.sneaky-other-game { display:flex; align-items:center; justify-content:center; gap:7px; font-size:13px; font-weight:700; padding:4px 0; color:#526158; min-height:32px; }
+.sneaky-other-game:hover { color:var(--red); }
+.sneaky-loading { position:absolute; inset:0; z-index:4; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:18px; background:#f5f8f6f5; padding:20px; text-align:center; }
+.sneaky-loading h2 { font:700 34px/1.1 "Barlow Condensed",sans-serif; }
+.sneaky-loading p { font-size:14px; max-width:320px; }
+.sneaky-result { width:370px; }
+.sneaky-result.is-caught h2 { color:var(--red); font-size:64px; animation:sneaky-caught 320ms cubic-bezier(0.16,1,0.3,1) both; }
+.sneaky-final-score { display:flex; align-items:center; gap:13px; }
+.sneaky-final-score strong { font:700 58px/1 "Barlow Condensed",sans-serif; }
+.sneaky-final-score span { font-size:14px; color:#526158; }
+.sneaky-final-meta { font-size:13px; color:#526158; }
+.sneaky-final-meta > span { margin:0 7px; }
+.sneaky-bottom { display:grid; grid-template-columns:minmax(120px,200px) minmax(240px,340px) minmax(120px,200px); align-items:center; justify-content:center; gap:36px; padding:17px max(24px,env(safe-area-inset-right)) max(17px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left)); background:#fff; border-top:1px solid var(--line); flex-shrink:0; }
+.sneaky-sip-progress { display:flex; flex-direction:column; gap:9px; font-size:13px; color:var(--muted); }
+.sneaky-sip-progress progress { appearance:none; width:100%; height:5px; border:0; background:#e8eeeb; border-radius:0; color:var(--red); }
+.sneaky-sip-progress progress::-webkit-progress-bar { background:#e8eeeb; }
+.sneaky-sip-progress progress::-webkit-progress-value { background:var(--red); }
+.sneaky-sip-progress progress::-moz-progress-bar { background:var(--red); }
+.sneaky-hold { display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; padding:14px 18px; background:var(--red); color:white; border-radius:4px; font-size:14px; font-weight:800; touch-action:none; user-select:none; -webkit-user-select:none; }
+.sneaky-hold[aria-pressed="true"] { background:#a51c26; box-shadow:inset 0 3px 6px #0002; }
+.sneaky-hold:disabled { background:#e9eeeb; color:#89948e; cursor:default; }
+.sneaky-dodges { display:flex; align-items:center; justify-content:flex-end; gap:7px; color:#526158; font-size:14px; font-variant-numeric:tabular-nums; }
+.sneaky-dodges > span { font-size:13px; }
+@keyframes sneaky-alert { from { opacity:0; translate:0 -5px; } to { opacity:1; translate:0 0; } }
+@keyframes sneaky-caught { from { opacity:0; scale:1.15; rotate:-3deg; } to { opacity:1; scale:1; rotate:0deg; } }
+@media (max-width:1000px) {
+    .sneaky-intro,.sneaky-result { left:4%; width:300px; }
+    .sneaky-intro h2 { font-size:40px; }
+    .sneaky-result.is-caught h2 { font-size:54px; }
+    .sneaky-bottom { gap:20px; }
+}
+@media (max-width:700px) and (min-height:501px) {
+    .sneaky-header { min-height:60px; padding:6px 12px; gap:8px; }
+    .sneaky-header h1 { font-size:26px; }
+    .sneaky-hud { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(70px,1.2fr); gap:12px; padding:10px 14px; min-height:77px; }
+    .sneaky-hud > div > span { font-size:11px; gap:3px; }
+    .sneaky-hud > div > span svg { display:none; }
+    .sneaky-hud output { font-size:30px; }
+    .sneaky-cue { top:13px; min-height:39px; font-size:14px; padding:8px 14px; }
+    .sneaky-intro,.sneaky-result { top:auto; bottom:0; left:0; width:100%; max-height:72%; padding:18px 24px; transform:none; gap:12px; background:#f8faf9f5; }
+    .sneaky-intro h2,.sneaky-result h2 { font-size:34px; }
+    .sneaky-kicker { font-size:10px; }
+    .sneaky-rules { gap:8px; max-width:none; }
+    .sneaky-rules li { font-size:13px; gap:9px; }
+    .sneaky-rules svg { width:18px; height:18px; }
+    .sneaky-intro .ninja-primary,.sneaky-result .ninja-primary { width:100%; min-height:46px; padding:10px 20px; }
+    .sneaky-other-game { font-size:13px; align-self:center; min-height:28px; }
+    .sneaky-result.is-caught h2 { font-size:44px; }
+    .sneaky-final-score strong { font-size:44px; }
+    .sneaky-bottom { grid-template-columns:minmax(0,1fr); gap:8px; padding:10px 16px max(10px,env(safe-area-inset-bottom)); }
+    .sneaky-sip-progress { flex-direction:row; align-items:center; gap:12px; font-size:12px; }
+    .sneaky-sip-progress > span { flex-shrink:0; min-width:110px; }
+    .sneaky-hold { min-height:52px; padding:12px; }
+    .sneaky-dodges { display:none; }
+}
+@media (max-height:650px) and (min-width:701px) {
+    .sneaky-header { min-height:54px; padding-top:4px; padding-bottom:4px; }
+    .sneaky-hud { min-height:70px; padding:8px 24px; }
+    .sneaky-hud output { font-size:28px; }
+    .sneaky-bottom { padding-top:10px; padding-bottom:10px; }
+    .sneaky-hold { min-height:46px; padding:10px 16px; }
+    .sneaky-intro,.sneaky-result { gap:11px; padding:16px 0; }
+    .sneaky-intro h2 { font-size:36px; }
+    .sneaky-rules { gap:8px; }
+    .sneaky-rules li { font-size:13px; }
+}
+@media (max-height:500px) {
+    .sneaky-header { min-height:46px; padding:2px 12px; gap:8px; }
+    .sneaky-header h1 { font-size:24px; }
+    .sneaky-hud { min-height:54px; gap:18px; grid-template-columns:repeat(3,70px) minmax(70px,130px); padding:5px 16px; }
+    .sneaky-hud > div { gap:2px; }
+    .sneaky-hud > div > span { font-size:10px; }
+    .sneaky-hud > div > span svg { display:none; }
+    .sneaky-hud output { font-size:24px; }
+    .sneaky-bottom { min-height:60px; grid-template-columns:minmax(0,120px) minmax(220px,280px); gap:18px; padding:7px 14px; }
+    .sneaky-hold { min-height:44px; padding:10px 12px; font-size:12px; }
+    .sneaky-dodges { display:none; }
+    .sneaky-sip-progress { font-size:11px; gap:5px; }
+    .sneaky-intro,.sneaky-result { width:47%; left:0; top:0; bottom:0; transform:none; padding:8px 12px; gap:8px; justify-content:safe center; background:#f8faf9f0; }
+    .sneaky-kicker { font-size:9px; }
+    .sneaky-intro h2 { font-size:28px; }
+    .sneaky-rules { gap:5px; }
+    .sneaky-rules li { font-size:12px; line-height:1.35; gap:8px; }
+    .sneaky-rules svg { width:16px; height:16px; }
+    .sneaky-intro .ninja-primary,.sneaky-result .ninja-primary { min-height:40px; font-size:14px; padding:8px 20px; min-width:150px; }
+    .sneaky-other-game { min-height:24px; font-size:12px; }
+    .sneaky-result.is-caught h2 { font-size:38px; }
+    .sneaky-final-score strong { font-size:36px; }
+    .sneaky-final-score span,.sneaky-final-meta { font-size:12px; }
+    .sneaky-cue { top:9px; min-height:34px; padding:7px 12px; font-size:13px; }
+}
+@media (max-height:350px) {
+    .sneaky-intro > .sneaky-kicker,.sneaky-intro > h2 { display:none; }
+}

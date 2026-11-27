@@ -114,7 +114,7 @@ export const createPourAnimation = (scene: THREE.Scene, carrier: THREE.Group, mo
         child.geometry.dispose();
         (Array.isArray(child.material) ? child.material : [child.material]).forEach(value => value.dispose());
     });
-    if (typeof window !== "undefined") new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(`${import.meta.env.BASE_URL}models/shot-glass.glb`, gltf => {
+    if (typeof window !== "undefined") new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(`/models/shot-glass.glb`, gltf => {
         if (disposed) { releaseGlass(gltf.scene); return; }
         try {
             const prepared = prepareShotGlass(gltf.scene);

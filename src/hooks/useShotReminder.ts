@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-export const useShotReminder = (buttonRef: RefObject<HTMLButtonElement>, available: boolean, busy: boolean) => {
+export const useShotReminder = (buttonRef: RefObject<HTMLButtonElement | null>, available: boolean, busy: boolean) => {
     const nextAt = useRef(Date.now() + 10_000);
     const wasBusy = useRef(false);
     const stop = useRef<(() => void) | null>(null);

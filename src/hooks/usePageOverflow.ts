@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 import type { RefObject } from "react";
 
-export const usePageOverflow = (rootRef: RefObject<HTMLElement>) => {
+export const usePageOverflow = (rootRef: RefObject<HTMLElement | null>) => {
     const [scrolls, setScrolls] = useState(false);
     useLayoutEffect(() => {
         const root = rootRef.current;

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Play, Volume2, VolumeX, X } from "lucide-react";
-import soundtrack from "../assets/lauaviin.mp3";
+const soundtrack = "/audio/lauaviin.mp3";
 
 const AudioPlayer = () => {
     const audioRef = useRef<HTMLAudioElement>(null);

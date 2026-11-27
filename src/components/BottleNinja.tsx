@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Ban, Heart, HeartCrack, LoaderCircle, Pause, Play, RotateCcw, Swords, Trophy, Volume2, VolumeX, Zap } from "lucide-react";
+import { ArrowLeft, Ban, EyeOff, Heart, HeartCrack, LoaderCircle, Pause, Play, Recycle, RotateCcw, Swords, Trophy, Volume2, VolumeX, Zap } from "lucide-react";
 import type { NinjaSnapshot } from "../game/ninjaRound";
 import type { NinjaFeedback, NinjaScene } from "../game/ninjaScene";
 import { readNinjaBest, saveNinjaBest } from "../game/ninjaScores";
+import Leaderboard from "./Leaderboard";
+import GameScoreControls from "./GameScoreControls";
+import { useGameSession } from "../hooks/useGameSession";
 
 const initial:NinjaSnapshot = { phase:"ready", score:0, mistakes:0, seconds:45, combo:0, bestCombo:0, reason:null };
 const compact = new Intl.NumberFormat("et-EE", { notation:"compact", maximumFractionDigits:0 });
 
-export default function BottleNinja({ onClose }:{ onClose:() => void }) {
+export default function BottleNinja({ onClose, onSneaky, onTara }:{ onClose:() => void; onSneaky?: () => void; onTara?: () => void }) {
     const mount = useRef<HTMLDivElement>(null), root = useRef<HTMLElement>(null), primary = useRef<HTMLButtonElement>(null);
     const api = useRef<NinjaScene | null>(null);
     const [state,setState] = useState(initial), [best,setBest] = useState(readNinjaBest);
     const [loading,setLoading] = useState(true), [error,setError] = useState("");
     const [attempt,setAttempt] = useState(0), [muted,setMuted] = useState(false);
     const [feedback,setFeedback] = useState<NinjaFeedback | null>(null);
+    const session = useGameSession("ninja");
+    const { starting, saving: isSaving, finish } = session;
+    const [boardOpen, setBoardOpen] = useState(false);
+    useEffect(() => {
+        if (state.phase === "over" && state.reason) finish({ score: state.score, bestCombo: state.bestCombo, mistakes: state.mistakes, reason: state.reason, durationMs: api.current?.durationMs || 0 });
+    }, [state, finish]);
     useEffect(() => {
         const controller = new AbortController(); let scene:NinjaScene | undefined;
         setLoading(true); setError(""); setState(initial);
@@ -38,22 +47,24 @@ export default function BottleNinja({ onClose }:{ onClose:() => void }) {
         const overflow = document.documentElement.style.overflowY;
         document.documentElement.style.overflowY = "hidden";
         const keydown = (event:KeyboardEvent) => {
-            if (event.key === "Escape") { event.preventDefault(); if (state.phase === "running") api.current?.pause(); else onClose(); }
+            if (event.key === "Escape") { event.preventDefault(); if (boardOpen) setBoardOpen(false); else if (state.phase === "running") api.current?.pause(); else onClose(); }
             if (event.key !== "Tab" || !root.current) return;
-            const controls = Array.from(root.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")).filter(button => button.getClientRects().length);
+            const controls = Array.from(root.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")).filter(button => button.getClientRects().length);
             const first = controls[0], last = controls[controls.length-1];
             if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
             else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
         };
         document.addEventListener("keydown",keydown);
         return () => { document.documentElement.style.overflowY = overflow; document.removeEventListener("keydown",keydown); };
-    }, [onClose,state.phase]);
-    const start = () => { setFeedback(null); api.current?.start(); };
+    }, [onClose,state.phase,boardOpen]);
+    const start = () => session.start(() => { setFeedback(null); api.current?.start(); });
     return <section className="ninja-shell" role="dialog" aria-modal="true" aria-labelledby="ninja-title" ref={root}>
         <header className="ninja-header">
-            <button type="button" className="ninja-icon" onClick={onClose} aria-label="Tagasi kalkulaatorisse" title="Tagasi kalkulaatorisse"><ArrowLeft size={22} /></button>
+            <button type="button" className="ninja-icon" onClick={onClose} aria-label="Tagasi mänguvalikusse" title="Tagasi mänguvalikusse"><ArrowLeft size={22} /></button>
             <h1 id="ninja-title">ÄRA PUUTU LAUDURIT!</h1>
             <div className="ninja-controls">
+                {onSneaky && <button type="button" className="ninja-icon" disabled={state.phase === "running" || starting} onClick={onSneaky} aria-label="Mängi: Vahele jäid!" title="Vahele jäid!"><EyeOff size={20} /></button>}
+                <button type="button" className="ninja-icon" disabled={starting || isSaving || state.phase === "running"} aria-label="Ava edetabel" title="Edetabel" onClick={() => setBoardOpen(true)}><Trophy size={20} /></button>
                 <button type="button" className="ninja-icon" disabled={loading || Boolean(error) || state.phase === "ready" || state.phase === "over"} onClick={() => state.phase === "running" ? api.current?.pause() : api.current?.resume()} aria-label={state.phase === "paused" ? "Jätka mängu" : "Peata mäng"} title={state.phase === "paused" ? "Jätka mängu" : "Peata mäng"}>{state.phase === "paused" ? <Play size={20} /> : <Pause size={20} />}</button>
                 <button type="button" className="ninja-icon" aria-pressed={muted} onClick={() => setMuted(value => !value)} aria-label={muted ? "Lülita mänguhelid sisse" : "Vaigista mänguhelid"} title="Mänguhelid">{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>
             </div>
@@ -66,10 +77,10 @@ export default function BottleNinja({ onClose }:{ onClose:() => void }) {
         </div>
         <p className="sr-only" id="ninja-rules">Lõika lendavaid pealeka pudeleid. Ära lõika Laua Viina. Iga kaotatud pealekas või tabatud viin maksab ühe elu. Kolm eksimust lõpetab mängu. Ühe kiire pühkega mitu pealekat annab kombo. Mäng kestab 45 sekundit. Klaviatuuriga vali pealekas tabulaatoriga ja lõika tühiku või Enteriga.</p>
         <div className="ninja-arena" aria-describedby="ninja-rules">
-            <div className="ninja-world" ref={mount} />
+            <div className="ninja-world" ref={mount} inert={boardOpen} />
             {!loading && !error && state.phase === "ready" && <div className="ninja-target-key" aria-hidden="true"><span>+10</span><span>+10</span><span>+10</span><span><Ban size={20} /></span></div>}
             {feedback && state.phase === "running" && <div key={feedback.id} className={`ninja-feedback ${feedback.danger ? "is-danger" : ""}`} role="status">{feedback.text}</div>}
-            {(loading || error || state.phase !== "running") && <div className={`ninja-menu ${state.phase === "ready" && !loading && !error ? "is-ready" : ""}`}>
+            {!boardOpen && (loading || error || state.phase !== "running") && <div className={`ninja-menu ${state.phase === "ready" && !loading && !error ? "is-ready" : ""}`}>
                 {loading ? <><LoaderCircle className="ninja-loader" size={28} /><p role="status">Laen pudeleid…</p></> : error ? <><h2>OI, PUDEL KUKKUS.</h2><p role="alert">{error}</p><button type="button" className="ninja-primary" ref={primary} onClick={() => setAttempt(value => value+1)}><RotateCcw size={20} />Proovi uuesti</button></> : <>
                     <h2>{state.phase === "ready" ? "LÕIKAME!" : state.phase === "paused" ? "VÄIKE PAUS." : state.reason === "time" ? "AEG LÄBI!" : "KOLM EKSIMUST."}</h2>
                     {state.phase === "ready" && <ul className="ninja-intro-rules" aria-label="Mängureeglid">
@@ -78,10 +89,14 @@ export default function BottleNinja({ onClose }:{ onClose:() => void }) {
                         <li><HeartCrack size={22} aria-hidden="true" /><div><strong>3 eksimust = mäng läbi</strong><p>Tabatud viin või kadunud pealekas võtab elu.</p></div></li>
                     </ul>}
                     {state.phase === "over" && <><div className="ninja-final-score" role="status">{state.score}<span>punkti</span></div><p className="ninja-final-combo">Parim kombo <strong>{state.bestCombo}×</strong></p></>}
-                    <button type="button" className="ninja-primary" ref={primary} onClick={() => state.phase === "paused" ? api.current?.resume() : start()}>{state.phase === "over" ? <RotateCcw size={21} /> : <Play size={21} fill="currentColor" />}{state.phase === "ready" ? "Mängi" : state.phase === "paused" ? "Jätka" : "Veel üks!"}</button>
+                    <GameScoreControls session={session} onStart={() => void start()} showNickname={state.phase === "ready" || state.phase === "over"} />
+                    <button type="button" className="ninja-primary" ref={primary} disabled={starting || isSaving} onClick={() => state.phase === "paused" ? api.current?.resume() : void start()}>{starting ? <LoaderCircle size={21} className="ninja-loader" /> : state.phase === "over" ? <RotateCcw size={21} /> : <Play size={21} fill="currentColor" />}{starting ? "Ühendan…" : state.phase === "ready" ? "Mängi" : state.phase === "paused" ? "Jätka" : "Veel üks!"}</button>
+                    {(state.phase === "ready" || state.phase === "over") && <button className="ninja-board-link" type="button" disabled={starting || isSaving} onClick={() => setBoardOpen(true)}><Trophy size={16} />Edetabel</button>}
+                    {(state.phase === "ready" || state.phase === "over") && onTara && <button className="ninja-board-link" type="button" onClick={onTara}><Recycle size={16} />Taara Kuningas</button>}
                     {state.phase === "paused" && <button type="button" className="ninja-restart" onClick={start}><RotateCcw size={16} />Alusta uuesti</button>}
                 </>}
             </div>}
+            {boardOpen && <Leaderboard game="ninja" onClose={() => { setBoardOpen(false); requestAnimationFrame(() => primary.current?.focus()); }} />}
         </div>
     </section>;
 }

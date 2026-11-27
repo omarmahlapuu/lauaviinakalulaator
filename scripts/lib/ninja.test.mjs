@@ -1,16 +1,9 @@
 import assert from "node:assert/strict";
-import { before, after, test } from "node:test";
-import { createServer } from "vite";
-import { createServer as createHttpServer } from "node:http";
+import { test } from "node:test";
 import Matter from "matter-js";
 
-let server, NinjaRound, ROUND_SECONDS, readNinjaBest, saveNinjaBest;
-before(async () => {
-    server = await createServer({ server:{ middlewareMode:true, hmr:{ server:createHttpServer() } }, appType:"custom" });
-    ({ NinjaRound, ROUND_SECONDS } = await server.ssrLoadModule("/src/game/ninjaRound.ts"));
-    ({ readNinjaBest, saveNinjaBest } = await server.ssrLoadModule("/src/game/ninjaScores.ts"));
-});
-after(async () => { await server?.close(); });
+import { NinjaRound, ROUND_SECONDS } from "../../src/game/ninjaRound.ts";
+import { readNinjaBest, saveNinjaBest } from "../../src/game/ninjaScores.ts";
 const round = () => { const game = new NinjaRound(800,600,() => 0.5); game.start(); return game; };
 const target = (game,kind,x,y=250) => {
     const item = game.launch(kind,x); Matter.Body.setPosition(item.body,{x,y}); Matter.Body.setAngle(item.body,0); return item;

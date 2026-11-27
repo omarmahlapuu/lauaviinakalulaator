@@ -9,7 +9,7 @@ import type { BottleAsset } from "../data/bottleModel";
 import type { BottleSize, BottleCrowd } from "../types";
 import { createBottleCrowd, crowdCameraLift } from "../three/bottleCrowd";
 import { createCrowdBackdrop } from "../three/crowdBackdrop";
-import bottlePhoto from "../assets/lauaviin.jpeg";
+const bottlePhoto = "/images/lauaviin.jpeg";
 import { createPourAnimation } from "../three/pourAnimation";
 import { createGlassBreakSound } from "../three/glassBreakSound";
 import { idleRotationSpeed } from "../three/idleRotation";

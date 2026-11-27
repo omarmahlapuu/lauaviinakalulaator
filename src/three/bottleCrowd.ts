@@ -52,7 +52,7 @@ export const createBottleCrowd = (scene: THREE.Scene) => {
         });
         geometries.forEach(value => value.dispose()); materials.forEach(value => value.dispose()); textures.forEach(value => value.dispose());
     };
-    for (const kind of [...modeledChasers, "vodka-far", ...modeledChasers.map(id => `${id}-far`)]) loader.load(`${import.meta.env.BASE_URL}models/crowd-${kind}.glb`, gltf => {
+    for (const kind of [...modeledChasers, "vodka-far", ...modeledChasers.map(id => `${id}-far`)]) loader.load(`/models/crowd-${kind}.glb`, gltf => {
         if (disposed) { disposeAsset(gltf.scene); return; }
         const bounds = new THREE.Box3().setFromObject(gltf.scene);
         const center = bounds.getCenter(new THREE.Vector3());

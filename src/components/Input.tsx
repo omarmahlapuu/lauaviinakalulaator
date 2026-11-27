@@ -24,7 +24,7 @@ const Input = ({ size, setSize, onCrowdChange }: { size: BottleSize; setSize: Di
 
     useEffect(() => {
         const controller = new AbortController();
-        fetch(`${import.meta.env.BASE_URL}prices.json`, { signal: controller.signal })
+        fetch(`/prices.json`, { signal: controller.signal })
             .then(response => { if (!response.ok) throw new Error(); return response.json(); })
             .then(payload => {
                 const parsed = parseSnapshot(payload);
@@ -133,7 +133,7 @@ const Input = ({ size, setSize, onCrowdChange }: { size: BottleSize; setSize: Di
                             return <button type="button" key={item.id} disabled={price === undefined} aria-pressed={chaser.id === item.id} className={chaser.id === item.id ? "selected" : ""} onClick={() => setChaserId(item.id)} title={`${item.name} ${item.volume ?? ""}`}>
                             {Boolean(offer?.discountPercent) && <b className="offer-badge">−{offer!.discountPercent}%</b>}
                             <span className={`chaser-visual chaser-${item.id}`} aria-hidden="true">
-                                {item.id === "none" ? <Ban size={22} /> : <img src={`${import.meta.env.BASE_URL}images/${item.id}.webp`} alt="" />}
+                                {item.id === "none" ? <Ban size={22} /> : <img src={`/images/${item.id}.webp`} alt="" />}
                             </span>
                             <span>{item.name}</span><small>{price === undefined ? "Puudub" : currency(price)}</small>
                         </button>; })}

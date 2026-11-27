@@ -1,17 +1,10 @@
 import assert from "node:assert/strict";
-import { before, after, test } from "node:test";
-import { createServer } from "vite";
-import { createServer as createHttpServer } from "node:http";
+import { test } from "node:test";
 
-let server, compareShops, chasers, parseSnapshot, priceSourceConfigs;
-before(async () => {
-    server = await createServer({ server: { middlewareMode: true, hmr: { server: createHttpServer() } }, appType: "custom" });
-    ({ compareShops } = await server.ssrLoadModule("/src/data/shopComparison.ts"));
-    ({ chasers } = await server.ssrLoadModule("/src/data/chasers.ts"));
-    ({ parseSnapshot } = await server.ssrLoadModule("/src/data/pricing.ts"));
-    ({ priceSourceConfigs } = await server.ssrLoadModule("/src/data/priceSources.ts"));
-});
-after(async () => { await server?.close(); });
+import { compareShops } from "../../src/data/shopComparison.ts";
+import { chasers } from "../../src/data/chasers.ts";
+import { parseSnapshot } from "../../src/data/pricing.ts";
+import { priceSourceConfigs } from "../../src/data/priceSources.ts";
 const chaser = id => chasers.find(item => item.id === id);
 const offer = (price, extra = {}) => ({ price, regularPrice: price, deposit: 0.1, discountPercent: 0, checkedAt: new Date().toISOString(), url: "https://example.com/product", ...extra });
 const sources = () => [
