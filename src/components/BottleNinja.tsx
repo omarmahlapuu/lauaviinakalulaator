@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Ban, EyeOff, Heart, HeartCrack, LoaderCircle, Pause, Play, Recycle, RotateCcw, Swords, Trophy, Volume2, VolumeX, Zap } from "lucide-react";
-import type { NinjaSnapshot } from "../game/ninjaRound";
+import { initialNinjaSnapshot } from "../game/ninjaRound";
+import { NINJA_RULES_VERSION } from "../game/ninjaLevels";
 import type { NinjaFeedback, NinjaScene } from "../game/ninjaScene";
 import { readNinjaBest, saveNinjaBest } from "../game/ninjaScores";
 import Leaderboard from "./Leaderboard";
 import GameScoreControls from "./GameScoreControls";
 import { useGameSession } from "../hooks/useGameSession";
 
-const initial:NinjaSnapshot = { phase:"ready", score:0, mistakes:0, seconds:45, combo:0, bestCombo:0, reason:null };
+const initial = initialNinjaSnapshot();
 const compact = new Intl.NumberFormat("et-EE", { notation:"compact", maximumFractionDigits:0 });
 
 export default function BottleNinja({ onClose, onSneaky, onTara }:{ onClose:() => void; onSneaky?: () => void; onTara?: () => void }) {
@@ -21,7 +22,7 @@ export default function BottleNinja({ onClose, onSneaky, onTara }:{ onClose:() =
     const { starting, saving: isSaving, finish } = session;
     const [boardOpen, setBoardOpen] = useState(false);
     useEffect(() => {
-        if (state.phase === "over" && state.reason) finish({ score: state.score, bestCombo: state.bestCombo, mistakes: state.mistakes, reason: state.reason, durationMs: api.current?.durationMs || 0 });
+        if (state.phase === "over" && state.reason) finish({ rules:NINJA_RULES_VERSION, level:state.level, wave:state.wave, cut:state.cut, launched:state.launched, score: state.score, bestCombo: state.bestCombo, mistakes: state.mistakes, reason: state.reason, durationMs: api.current?.durationMs || 0 });
     }, [state, finish]);
     useEffect(() => {
         const controller = new AbortController(); let scene:NinjaScene | undefined;
@@ -70,25 +71,28 @@ export default function BottleNinja({ onClose, onSneaky, onTara }:{ onClose:() =
             </div>
         </header>
         <div className="ninja-hud">
-            <div><span>PUNKTE</span><output data-ninja-score aria-live="polite" aria-atomic="true">{state.score}</output></div>
-            <div className={state.seconds <= 10 ? "ninja-time-low" : ""}><span>AEGA</span><output aria-live="off">{state.seconds}<small>s</small></output></div>
+            <div><span>PUNKTE</span><output data-ninja-score aria-live="polite" aria-atomic="true" aria-label={`${state.score} punkti`}>{state.score>99999?compact.format(state.score):state.score}</output></div>
+            <div><span>TASE {state.level}</span><output aria-label={`${state.wave} lainet ${state.waves}-st`}>{state.wave}<small>/{state.waves}</small></output></div>
             <div><span><Trophy size={13} aria-hidden="true" /> REKORD</span><output aria-live="off">{best > 9999 ? compact.format(best) : best}</output></div>
             <div><span>ELUSID</span><div className="ninja-lives" role="img" aria-label={`${3-state.mistakes} elu alles`}>{[0,1,2].map(index => <Heart key={index} size={21} className={index < 3-state.mistakes ? "alive" : "lost"} aria-hidden="true" />)}</div></div>
         </div>
-        <p className="sr-only" id="ninja-rules">Lõika lendavaid pealeka pudeleid. Ära lõika Laua Viina. Iga kaotatud pealekas või tabatud viin maksab ühe elu. Kolm eksimust lõpetab mängu. Ühe kiire pühkega mitu pealekat annab kombo. Mäng kestab 45 sekundit. Klaviatuuriga vali pealekas tabulaatoriga ja lõika tühiku või Enteriga.</p>
+        <p className="sr-only" id="ninja-rules">Lõika lendavaid pealeka pudeleid. Ära lõika Laua Viina. Iga kaotatud pealekas või tabatud viin maksab ühe elu. Kolm eksimust lõpetab mängu. Ühe kiire pühkega mitu pealekat annab kombo. Tasemed jätkuvad lõputult, vahel on lühike paus. Klaviatuuriga vali pealekas tabulaatoriga ja lõika tühiku või Enteriga.</p>
         <div className="ninja-arena" aria-describedby="ninja-rules">
+            <progress className="ninja-level-progress" value={state.wave} max={state.waves} aria-label={`Taseme ${state.level} lained`} />
             <div className="ninja-world" ref={mount} inert={boardOpen} />
+            {!boardOpen && state.phase === "running" && state.stage === "break" && <div className="ninja-level-banner" role="status"><span>TASE {state.level} LÄBITUD</span><strong>TASE {state.level+1}</strong><small>{state.breakSeconds}</small></div>}
             {!loading && !error && state.phase === "ready" && <div className="ninja-target-key" aria-hidden="true"><span>+10</span><span>+10</span><span>+10</span><span><Ban size={20} /></span></div>}
             {feedback && state.phase === "running" && <div key={feedback.id} className={`ninja-feedback ${feedback.danger ? "is-danger" : ""}`} role="status">{feedback.text}</div>}
             {!boardOpen && (loading || error || state.phase !== "running") && <div className={`ninja-menu ${state.phase === "ready" && !loading && !error ? "is-ready" : ""}`}>
                 {loading ? <><LoaderCircle className="ninja-loader" size={28} /><p role="status">Laen pudeleid…</p></> : error ? <><h2>OI, PUDEL KUKKUS.</h2><p role="alert">{error}</p><button type="button" className="ninja-primary" ref={primary} onClick={() => setAttempt(value => value+1)}><RotateCcw size={20} />Proovi uuesti</button></> : <>
-                    <h2>{state.phase === "ready" ? "LÕIKAME!" : state.phase === "paused" ? "VÄIKE PAUS." : state.reason === "time" ? "AEG LÄBI!" : "KOLM EKSIMUST."}</h2>
+                    <h2>{state.phase === "ready" ? "LÕIKAME!" : state.phase === "paused" ? "VÄIKE PAUS." : "KOLM EKSIMUST."}</h2>
                     {state.phase === "ready" && <ul className="ninja-intro-rules" aria-label="Mängureeglid">
                         <li><Swords size={22} aria-hidden="true" /><div><strong>Lõika pealekaid</strong><p>+10 punkti iga tabamuse eest.</p></div></li>
                         <li><Zap size={22} aria-hidden="true" /><div><strong>Püüa kombo</strong><p>Mitu pudelit ühe kiire tõmbega.</p></div></li>
+                        <li><Swords size={22} aria-hidden="true" /><div><strong>Lõputult tasemeid</strong><p>Esimene tase soojenduseks. Edasi läheb pöörasemaks.</p></div></li>
                         <li><HeartCrack size={22} aria-hidden="true" /><div><strong>3 eksimust = mäng läbi</strong><p>Tabatud viin või kadunud pealekas võtab elu.</p></div></li>
                     </ul>}
-                    {state.phase === "over" && <><div className="ninja-final-score" role="status">{state.score}<span>punkti</span></div><p className="ninja-final-combo">Parim kombo <strong>{state.bestCombo}×</strong></p></>}
+                    {state.phase === "over" && <><div className="ninja-final-score" role="status">{state.score}<span>punkti</span></div><p className="ninja-final-combo">Tase {state.level} · Parim kombo <strong>{state.bestCombo}×</strong></p></>}
                     <GameScoreControls session={session} onStart={() => void start()} showNickname={state.phase === "ready" || state.phase === "over"} />
                     <button type="button" className="ninja-primary" ref={primary} disabled={starting || isSaving} onClick={() => state.phase === "paused" ? api.current?.resume() : void start()}>{starting ? <LoaderCircle size={21} className="ninja-loader" /> : state.phase === "over" ? <RotateCcw size={21} /> : <Play size={21} fill="currentColor" />}{starting ? "Ühendan…" : state.phase === "ready" ? "Mängi" : state.phase === "paused" ? "Jätka" : "Veel üks!"}</button>
                     {(state.phase === "ready" || state.phase === "over") && <button className="ninja-board-link" type="button" disabled={starting || isSaving} onClick={() => setBoardOpen(true)}><Trophy size={16} />Edetabel</button>}

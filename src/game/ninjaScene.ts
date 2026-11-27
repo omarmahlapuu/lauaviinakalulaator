@@ -75,6 +75,7 @@ export const createNinjaScene = async (mount:HTMLElement, onChange:(state:NinjaS
         if (key !== lastKey) { lastKey = key; onChange(state); }
         mount.dataset.phase = state.phase;
         mount.dataset.score = String(state.score);
+        mount.dataset.level = String(state.level); mount.dataset.stage = state.stage; mount.dataset.wave = String(state.wave);
     };
     const disposeFragment = (fragment:Fragment) => {
         fragment.object.removeFromParent(); fragment.materials.forEach(material => material.dispose());

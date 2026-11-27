@@ -8,4 +8,5 @@ export type ScoreSubmission = {
     campaign?: number; level?: number;
     levelScores?: number[];
     rules?: number;
+    wave?: number; cut?: number; launched?: number;
 };

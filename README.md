@@ -240,7 +240,11 @@ Drag/swipe through Limpa, Arctic and Aura models; each starts at 10 points.
 Additional cuts in the same swipe within 0.4 seconds earn 5 extra points per
 combo level, capped at 30 points per target. Laua Viin is a hazard. Slicing it
 or losing a chaser costs one of three lives; letting vodka fall is safe.
-Rounds last up to 45 seconds, with denser waves and more hazards over time.
+Levels continue until three mistakes, with four to eight waves each and a
+two-second breather only after every target has resolved. Level 1 has no vodka;
+level 2 introduces single edge hazards, and larger groups arrive from level 4.
+Wave density and flight speed ramp gradually within bounded limits. Groups
+adapt to the arena width rather than overlapping at narrow phone sizes.
 Matter.js handles trajectories and swept collision queries. Three.js renders
 the existing GLBs, clipped halves, liquid spray and a short blade trail.
 
@@ -251,6 +255,9 @@ Reduced motion limits spray and removes decorative animation, not essential
 game movement. Scores are stored locally under `lauaviin:ninja:best`; blocked
 storage does not prevent playing. Models are released when the game closes.
 Run `npm run test:game` for scoring, collisions, lives, timing and storage tests.
+Online runs submit versioned level/wave/target counters while old 45-second
+scores remain valid. Review [NINJA_LEVELS.md](NINJA_LEVELS.md) and apply the
+new user-run migration before deploying endless slicing.
 
 ## Project And Privacy Pages
 

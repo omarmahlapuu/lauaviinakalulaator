@@ -17,6 +17,15 @@
 .ninja-lives .alive { fill:var(--red); stroke:var(--red); }
 .ninja-lives .lost { fill:none; stroke:#d2d2d2; }
 .ninja-arena { position:relative; flex:1; min-height:0; isolation:isolate; }
+.ninja-level-progress { position:absolute; inset:0 0 auto; z-index:4; width:100%; height:3px; border:0; appearance:none; background:#e8e8e8; }
+.ninja-level-progress::-webkit-progress-bar { background:#e8e8e8; }
+.ninja-level-progress::-webkit-progress-value { background:var(--red); transition:width 0.2s ease; }
+.ninja-level-progress::-moz-progress-bar { background:var(--red); }
+.ninja-level-banner { position:absolute; inset:0; z-index:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; pointer-events:none; animation:ninja-level-enter 240ms ease-out both; }
+.ninja-level-banner > span { font-size:14px; font-weight:700; color:var(--muted); }
+.ninja-level-banner > strong { font:700 48px/1.1 "Barlow Condensed",sans-serif; color:var(--red); }
+.ninja-level-banner > small { display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--line); border-radius:50%; background:white; font-size:20px; font-weight:700; }
+@keyframes ninja-level-enter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 .ninja-world { position:absolute; inset:0; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; cursor:crosshair; }
 .ninja-world > canvas { position:absolute; inset:0; display:block; width:100%; height:100%; }
 .ninja-trail { pointer-events:none; z-index:2; }

@@ -3,6 +3,7 @@ import type { GameId } from "../types";
 import type { FinishReason } from "../game/gameResults";
 import { TARA_TOTAL, TARA_VODKA_SLOTS, TARA_RULES_VERSION, TARA_LEVEL_TARGET, TARA_MAX_DURATION_MS, TARA_MAX_ITEMS, taraVodkaCount } from "../game/taraCatalog";
 import { SNEAKY_BASE_LEVELS, SNEAKY_CAMPAIGN_VERSION, SNEAKY_LEVELS, SNEAKY_LEGACY_LEVELS, SNEAKY_V4_LEVELS } from "../game/sneakyLevels";
+import { ninjaDifficulty, ninjaPreviousWaves, ninjaMaxLaunched, NINJA_RULES_VERSION, NINJA_MAX_DURATION_MS, NINJA_MAX_LEVEL, NINJA_MAX_LAUNCHED } from "../game/ninjaLevels";
 
 export class ApiError extends Error {
     constructor(public status: number, message: string) { super(message); }
@@ -47,7 +48,7 @@ export function createSecurity(secret: string, now = Date.now) {
             return { id, cookie: sign({ kind: "player", id, expires: now() + 365 * 86400_000 }) };
         },
         start(player: string, nickname: string, game: GameId = "ninja") {
-            const ticket: Ticket = { kind: "round", id: randomUUID(), player, nickname: normalizeNickname(nickname), game: normalizeGame(game), started: now(), expires: now() + (game === "tara" ? TARA_MAX_DURATION_MS : 30 * 60_000) };
+            const ticket: Ticket = { kind: "round", id: randomUUID(), player, nickname: normalizeNickname(nickname), game: normalizeGame(game), started: now(), expires: now() + (game === "tara" ? TARA_MAX_DURATION_MS : game === "ninja" ? NINJA_MAX_DURATION_MS : 30 * 60_000) };
             return sign(ticket);
         },
         round(token: unknown, player: string): Ticket {
@@ -118,6 +119,20 @@ export function validateResult(value: Record<string, unknown>, elapsed: number, 
             result.score < r * 10 + s * 15 || result.score > r * 40 + s * 15 || (result.score - s * 15) % 10 !== 0 ||
             (endless ? reason !== "mistakes" || result.mistakes !== 3 || !Number.isSafeInteger(value.level) || value.level !== 1 + Math.floor(r / TARA_LEVEL_TARGET) : reason === "complete" ? c !== TARA_TOTAL || result.mistakes >= 3 : reason !== "mistakes" || result.mistakes !== 3)) throw new ApiError(400, "Vigane mängutulemus.");
         return { ...result, details: { recycled: r, saved: s, completed: c, ...(endless ? { rules: TARA_RULES_VERSION, level: value.level as number } : {}) } };
+    }
+    if (value.rules !== undefined) {
+        const { level, wave, cut, launched } = value;
+        const invalid = () => { throw new ApiError(400, "Vigane mängutulemus."); };
+        if (value.rules !== NINJA_RULES_VERSION || ![level, wave, cut, launched].every(Number.isSafeInteger)) return invalid();
+        const l = level as number, w = wave as number, c = cut as number, n = launched as number;
+        if (l < 1 || l > NINJA_MAX_LEVEL || w < 1 || w > ninjaDifficulty(l).waves || c < 0 || n < 3 || n > NINJA_MAX_LAUNCHED) return invalid();
+        const previous = ninjaPreviousWaves(l), waves = previous + w;
+        if (n < waves * 2 || n > ninjaMaxLaunched(l, w) || c + 3 > n || (l > 1 && c < previous + 2)
+            || result.durationMs > NINJA_MAX_DURATION_MS || result.durationMs < 500 + (waves - 1) * 950 + (l - 1) * 2000
+            || result.score < c * 10 || result.score > c * 30 || result.score % 5 !== 0
+            || result.bestCombo < 0 || result.bestCombo > Math.min(200, c) || (result.score === 0) !== (result.bestCombo === 0)
+            || reason !== "mistakes" || result.mistakes !== 3) return invalid();
+        return { ...result, details: { rules:NINJA_RULES_VERSION, level:l, wave:w, cut:c, launched:n } };
     }
     if (result.score < 0 || result.score % 5 !== 0 || result.score > 6500 || result.bestCombo < 0 || result.bestCombo > 200 || result.bestCombo > result.score / 10 || (result.score === 0) !== (result.bestCombo === 0) || result.durationMs < 500 || result.durationMs > 45100 || result.durationMs > elapsed + 1000 || result.mistakes < 0 || result.mistakes > 3) {
         throw new ApiError(400, "Vigane mängutulemus.");

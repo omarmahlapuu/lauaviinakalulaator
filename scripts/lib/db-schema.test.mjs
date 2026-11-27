@@ -112,3 +112,15 @@ test("endless Tara migration preserves earlier rules and scopes expanded bounds 
     assert.match(endless, /% 15 >= 4/); assert.match(endless, /% 15 >= 9/); assert.match(endless, /% 15 >= 13/);
     assert.doesNotMatch(endless, /drop table|truncate|delete from|insert into|add column|create index|disable row level security|grant /i);
 });
+test("endless slicing migration preserves all earlier constraints and mirrors the level catalog", () => {
+    const endless=readFileSync(new URL("20261127140000_enable_endless_ninja.sql",directory),"utf8");
+    assert.match(endless,/game_id = 'ninja' and details -> 'rules' = '2'::jsonb/);
+    assert.match(endless,/previous_rule, endless_rule, previous_score_bounds, previous_duration_bounds/);
+    assert.match(endless,/array\[0,4,8,13,18,24,30,37,44\]/);
+    assert.match(endless,/array\[0,8,16,26,41,59,77,98,126\]/);
+    assert.match(endless,/score between 0 and 120000000/);
+    assert.match(endless,/duration_ms between 500 and 604800000/);
+    assert.match(endless,/reason = 'mistakes' and mistakes = 3/);
+    assert.equal((endless.match(/into strict previous_/g)||[]).length,3);
+    assert.doesNotMatch(endless,/drop table|truncate|delete from|insert into|add column|create index|disable row level security|grant /i);
+});

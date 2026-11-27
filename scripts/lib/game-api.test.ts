@@ -9,6 +9,8 @@ import { normalizeGame, type Result } from "../../src/server/gameSecurity";
 import { SneakyRound } from "../../src/game/sneakyRound";
 import { SNEAKY_CAMPAIGN_VERSION, SNEAKY_LEVELS } from "../../src/game/sneakyLevels";
 import { TaraRound } from "../../src/game/taraRound";
+import { NinjaRound } from "../../src/game/ninjaRound";
+import { ninjaDifficulty, NINJA_MAX_DURATION_MS } from "../../src/game/ninjaLevels";
 import type { GameId } from "../../src/types";
 
 const secret = "test-only-secret-not-for-production-123456789";
@@ -26,7 +28,7 @@ test("signed identities persist and tampered cookies get a new identity", () => 
 test("round tickets bind player, nickname and expiry, and cannot be forged", () => {
     let now = 1000;
     const security = createSecurity(secret, () => now), player = security.identity().id;
-    const token = security.start(player, "Laudur");
+    const token = security.start(player, "Laudur", "sneaky");
     assert.equal(security.round(token, player).nickname, "Laudur");
     assert.throws(() => security.round(token, security.identity().id));
     assert.throws(() => security.round(`${token}x`, player));
@@ -190,11 +192,26 @@ test("endless Tara accepts long runs and versioned totals while retaining legacy
     const {rules,level,...legacy}=submission; void rules; void level;
     assert.throws(()=>validateResult(legacy,3600100,"tara"));
 });
-test("Tara tickets support long endless runs without extending the other games", () => {
+test("endless games support long tickets without extending the timed sneaky campaign", () => {
     let now=0; const security=createSecurity(secret,()=>now), player=security.identity().id;
-    const tara=security.start(player,"Test","tara"), ninja=security.start(player,"Test","ninja");
-    now=3600000; assert.equal(security.round(tara,player).game,"tara");assert.throws(()=>security.round(ninja,player));
-    now=7*86400000;assert.throws(()=>security.round(tara,player));
+    const tara=security.start(player,"Test","tara"), ninja=security.start(player,"Test","ninja"), sneaky=security.start(player,"Test","sneaky");
+    now=3600000; assert.equal(security.round(tara,player).game,"tara");assert.equal(security.round(ninja,player).game,"ninja");assert.throws(()=>security.round(sneaky,player));
+    now=7*86400000;assert.throws(()=>security.round(tara,player));assert.throws(()=>security.round(ninja,player));
+});
+test("endless slicing validates real long runs and rejects inflated or inconsistent counters", () => {
+    const game=new NinjaRound(800,600,()=>.5);game.start();
+    for(let frame=0;frame<600*60;frame++) {
+        game.update(1/60);
+        for(const target of [...game.targets.values()]) if(target.kind!=="vodka"&&target.body.position.y<game.height-target.size/2)game.slice(target.body.position,target.body.position,frame+target.id);
+        game.drainEvents();
+    }
+    for(let frame=0;frame<1000&&game.snapshot.phase!=="over";frame++)game.update(1/60);
+    const state=game.snapshot,submission={rules:2,level:state.level,wave:state.wave,cut:state.cut,launched:state.launched,score:state.score,bestCombo:state.bestCombo,mistakes:state.mistakes,reason:state.reason,durationMs:Math.round(game.elapsed*1000)};
+    assert.equal(state.phase,"over");assert(submission.score>6500);
+    assert.deepEqual(validateResult(submission,submission.durationMs+100,"ninja").details,{rules:2,level:state.level,wave:state.wave,cut:state.cut,launched:state.launched});
+    for(const patch of [{rules:3},{level:0},{level:100001},{wave:0},{wave:ninjaDifficulty(state.level).waves+1},{cut:state.launched},{launched:4000001},{score:state.cut*30+5},{score:1},{bestCombo:201},{reason:"time"},{mistakes:2},{durationMs:500},{durationMs:NINJA_MAX_DURATION_MS+1}]) assert.throws(()=>validateResult({...submission,...patch},NINJA_MAX_DURATION_MS+2000,"ninja"));
+    const {rules,level,wave,cut,launched,...legacy}=submission;void rules;void level;void wave;void cut;void launched;
+    assert.throws(()=>validateResult(legacy,submission.durationMs+100,"ninja"));game.dispose();
 });
 test("all games save to their own category and leaderboard requests stay game-scoped", async () => {
     const { api, request, records, selectedGames } = setup(), security = createSecurity(secret), identity = security.identity();
