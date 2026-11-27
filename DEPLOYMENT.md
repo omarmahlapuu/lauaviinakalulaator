@@ -42,6 +42,15 @@ The app opens at `http://localhost:3000`. For online scores locally, create `.en
 ## 3. Recommended: Your existing Netlify site + Supabase
 
 1. Keep your existing Netlify site and its domain. Connect the repository if not already connected. Use the Next.js preset, Node 22, build command `npm run build` and publish directory `.next`, as specified in `netlify.toml`. Do not use the old Vite `dist` output.
+
+The repository explicitly enables `@netlify/plugin-nextjs` in `netlify.toml`
+and pins the dependency in `package-lock.json`. This existing site was migrated
+from Vite and did not run the automatically detected Next.js adapter. The raw
+`.next` directory is not a standalone static website. Check that the deploy log
+actually runs the adapter and packages the route handler, rather than merely
+running `next build` and uploading `.next`. Do not add an SPA `index.html`
+rewrite or use static export: the leaderboard needs server-side API routes.
+
 2. Add private server environment variables in Netlify's dashboard, including Functions/runtime scope:
 
 | Variable | Value |
