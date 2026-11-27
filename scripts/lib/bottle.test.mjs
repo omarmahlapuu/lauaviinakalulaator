@@ -133,19 +133,19 @@ test("fallback shot glass uses the same stronger glass material as the loaded as
     replacement.material.dispose();
 });
 
-test("idle rotation keeps the label slow and smoothly speeds up the side and back by 50%", () => {
+test("idle rotation keeps the label slow and smoothly spins the side and back five times faster", () => {
     assert.equal(idleRotationSpeed(0), 0.18);
     assert.equal(idleRotationSpeed(Math.PI / 4), 0.18);
-    assert.equal(idleRotationSpeed(Math.PI / 2), 0.27);
-    assert.equal(idleRotationSpeed(Math.PI), 0.27);
+    assert(Math.abs(idleRotationSpeed(Math.PI / 2) - 0.9) < 1e-12);
+    assert(Math.abs(idleRotationSpeed(Math.PI) - 0.9) < 1e-12);
     const transition = idleRotationSpeed(Math.PI / 3);
-    assert(transition > 0.18 && transition < 0.27);
+    assert(transition > 0.18 && transition < 0.9);
     for (let yaw = -Math.PI * 4; yaw <= Math.PI * 4; yaw += 0.01) {
         const speed = idleRotationSpeed(yaw);
-        assert(speed >= 0.18 && speed <= 0.27);
+        assert(speed >= 0.18 && speed <= 0.9);
         assert(Math.abs(speed - idleRotationSpeed(-yaw)) < 1e-12);
         assert(Math.abs(speed - idleRotationSpeed(yaw + Math.PI * 2)) < 1e-12);
-        assert(Math.abs(speed - idleRotationSpeed(yaw + 0.0001)) < 0.0001);
+        assert(Math.abs(speed - idleRotationSpeed(yaw + 0.0001)) < 0.0002);
     }
     const { scene, carrier, model } = fixture();
     const animation = createPourAnimation(scene, carrier, model);
@@ -153,20 +153,25 @@ test("idle rotation keeps the label slow and smoothly speeds up the side and bac
     assert(Math.abs(carrier.rotation.y - 0.018) < 1e-12);
     carrier.rotation.y = Math.PI;
     animation.update(0.1, false);
-    assert(Math.abs(carrier.rotation.y - Math.PI - 0.027) < 1e-12);
+    assert(Math.abs(carrier.rotation.y - Math.PI - 0.09) < 1e-12);
     animation.dispose();
 });
 
-test("visual blur increases gently every third virtual shot and stays capped", () => {
-    for (const count of [0, 1, 2, -1, NaN, Infinity]) assert.equal(shotBlur(count), 0);
-    assert.equal(shotBlur(3), 0.35);
-    assert.equal(shotBlur(5), 0.35);
-    assert.equal(shotBlur(6), 0.7);
+test("visual blur increases after every virtual shot and stays capped", () => {
+    for (const count of [0, -1, NaN, Infinity]) assert.equal(shotBlur(count), 0);
+    for (let count = 1; count <= 8; count++) {
+        assert(Math.abs(shotBlur(count) - count * 0.35) < 1e-12);
+        assert(shotBlur(count) > shotBlur(count - 1));
+    }
+    assert.equal(shotBlur(1), 0.35);
+    assert.equal(shotBlur(2), 0.7);
+    assert.equal(shotBlur(8), 2.8);
     assert.equal(shotBlur(24), 2.8);
     assert.equal(shotBlur(1000), 2.8);
     // Clearing at shot six leaves the lifetime counter intact and restarts the effect.
-    assert.equal(shotBlur(8 - 6), 0);
-    assert.equal(shotBlur(9 - 6), 0.35);
+    assert.equal(shotBlur(6 - 6), 0);
+    assert.equal(shotBlur(7 - 6), 0.35);
+    assert.equal(shotBlur(8 - 6), 0.7);
 });
 
 test("shots count once after drinking, never on request or an early cancellation", () => {

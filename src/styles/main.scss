@@ -1,4 +1,5 @@
 .app-shell { max-width: 1920px; min-height: 100vh; min-height: 100dvh; margin: auto; padding: 0 32px env(safe-area-inset-bottom); display: grid; grid-template-rows: 68px 1fr minmax(32px,auto); }
+html:has(.app-shell[data-fits-viewport="true"]:not([hidden])) { overflow-y:clip; }
 .site-header { position:sticky; top:0; z-index:90; background:white; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); gap: 20px; min-width: 0; }
 .header-actions { display:flex; align-items:center; gap:18px; flex-shrink:0; }
 .shot-count { display:flex; align-items:center; gap:6px; font-size:14px; white-space:nowrap; color:var(--muted); }
@@ -31,7 +32,7 @@
 .is-playing .equalizer i:nth-child(3) { animation-delay: -0.25s; }
 .is-playing .equalizer i:nth-child(4) { animation-delay: -0.65s; }
 @keyframes equalize { to { height: 15px; } }
-.workspace { display:grid; grid-template-columns:minmax(180px,0.85fr) minmax(330px,1.1fr) minmax(330px,1.05fr); align-items:center; gap:32px; padding:28px 0; min-width:0; }
+.workspace { display:grid; grid-template-columns:minmax(180px,0.85fr) minmax(330px,1.1fr) minmax(330px,1.05fr); align-items:center; gap:32px; padding:24px 0; min-width:0; }
 .product-stage { position:relative; isolation:isolate; min-width:0; min-height:440px; height:100%; max-height:850px; }
 .votuaeg { position:absolute; top:16%; left:3%; z-index:2; color:var(--red); font:700 30px/1 "Barlow Condensed",sans-serif; transform:rotate(-7deg); padding:8px 0; min-height:44px; }
 .votuaeg:not(:disabled):hover { text-decoration:underline; text-underline-offset:5px; }
@@ -67,8 +68,13 @@
     .workspace { gap:24px; }
     .votuaeg { font-size:24px; top:10%; }
 }
-@media (min-width:1000px) and (max-height:850px) {
-    .workspace { padding-top:12px; padding-bottom:12px; }
+@media (min-width:1000px) and (max-height:900px) {
+    .workspace { padding-top:8px; padding-bottom:8px; }
+}
+@media (min-width:1000px) and (max-height:750px) {
+    .app-shell { grid-template-rows:60px 1fr minmax(32px,auto); }
+    .app-shell .site-footer { padding-top:6px; padding-bottom:6px; }
+    .workspace { padding-top:4px; padding-bottom:4px; }
 }
 @media (max-width:999px) {
     .workspace { grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr); gap:24px; padding:20px 0; align-items:start; }

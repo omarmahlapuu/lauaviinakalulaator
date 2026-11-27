@@ -14,6 +14,7 @@ import { createPourAnimation } from "../three/pourAnimation";
 import { createGlassBreakSound } from "../three/glassBreakSound";
 import { idleRotationSpeed } from "../three/idleRotation";
 import { modeledChasers } from "../data/chasers";
+import { createBottleVolumeLabel, type VolumeLabel } from "../three/bottleVolumeLabel";
 
 export const normalizeBottle = (object: THREE.Object3D) => {
     object.updateMatrixWorld(true);
@@ -134,6 +135,7 @@ const BottleScene = ({ size, asset, crowd }: Props) => {
         scene.add(carrier);
         let modelWidth = 3;
         let model: THREE.Object3D | null = null;
+        let volumeLabel: VolumeLabel = null;
         let pouring: ReturnType<typeof createPourAnimation> = null;
         let currentFraming = 0;
         let currentCrowdLift = 0;
@@ -174,6 +176,8 @@ const BottleScene = ({ size, asset, crowd }: Props) => {
         const loaded = (object: THREE.Object3D) => {
             if (disposed) { disposeModel(object); return; }
             try {
+                volumeLabel = createBottleVolumeLabel(object);
+                volumeLabel?.update(sizeRef.current);
                 const { normalized, width } = normalizeBottle(object);
                 modelWidth = width;
                 object.traverse(child => {
@@ -182,6 +186,7 @@ const BottleScene = ({ size, asset, crowd }: Props) => {
                     child.receiveShadow = true;
                 });
                 model = normalized;
+                backgroundCrowd.setVolumeLabel(volumeLabel);
                 backgroundCrowd.setVodka(normalized.clone(true));
                 carrier.add(normalized);
                 pouring = createPourAnimation(scene, carrier, normalized, () => { if (manual) sound.play(); }, camera,
@@ -189,6 +194,8 @@ const BottleScene = ({ size, asset, crowd }: Props) => {
                 resize();
                 setStatus("ready");
             } catch {
+                backgroundCrowd.setVolumeLabel(null);
+                volumeLabel?.dispose(); volumeLabel = null;
                 disposeModel(object);
                 setStatus("error");
             }
@@ -221,6 +228,7 @@ const BottleScene = ({ size, asset, crowd }: Props) => {
             const targetScale = bottleScale(sizeRef.current);
             const nextScale = reducedMotion.matches ? targetScale : THREE.MathUtils.damp(carrier.scale.x, targetScale, 8, delta);
             carrier.scale.setScalar(nextScale);
+            volumeLabel?.update(sizeRef.current);
             backgroundCrowd.update(crowdRef.current, sizeRef.current);
             const shownChasers = modeledChasers.includes(crowdRef.current.chaserId) ? crowdRef.current.chasers : 0;
             const desiredLift = crowdCameraLift(crowdRef.current.vodka + shownChasers);
@@ -233,6 +241,7 @@ const BottleScene = ({ size, asset, crowd }: Props) => {
             renderer.domElement.dataset.crowdRenderedChasers = String(backgroundCrowd.counts.chasers);
             renderer.domElement.dataset.crowdChaserModel = modeledChasers.includes(crowdRef.current.chaserId) ? crowdRef.current.chaserId : "none";
             renderer.domElement.dataset.volume = String(sizeRef.current);
+            renderer.domElement.dataset.labelVolume = volumeLabel?.text ?? "unavailable";
             renderer.domElement.dataset.modelScale = String(nextScale);
             const pose = pouring?.update(elapsed, reducedMotion.matches);
             const busy = Boolean(pose && pose.phase !== "idle");
@@ -264,6 +273,7 @@ const BottleScene = ({ size, asset, crowd }: Props) => {
             intersection.disconnect();
             document.removeEventListener("visibilitychange", visibilityChanged);
             pouring?.dispose();
+            volumeLabel?.dispose();
             backgroundCrowd.dispose();
             backdrop.dispose();
             stage.removeEventListener("pour-request", requestPour);

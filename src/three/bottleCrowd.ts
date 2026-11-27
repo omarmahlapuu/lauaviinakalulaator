@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { bottleScale } from "../data/bottleModel";
 import type { BottleCrowd, BottleSize } from "../types";
 import { modeledChasers } from "../data/chasers";
+import type { VolumeLabel } from "./bottleVolumeLabel";
 
 export const crowdSlots = (vodka: number, chasers: number) => {
     const counts = [vodka, chasers].map(value => Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
@@ -40,6 +41,7 @@ export const createBottleCrowd = (scene: THREE.Scene) => {
     const borrowed = new Set<string>();
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     let disposed = false, revision = 0, signature = "";
+    let volumeLabel: VolumeLabel = null;
     const disposeAsset = (object: THREE.Object3D) => {
         const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
         object.traverse(child => {
@@ -61,6 +63,7 @@ export const createBottleCrowd = (scene: THREE.Scene) => {
         template.add(gltf.scene); template.scale.setScalar(scale);
         template.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         template.updateMatrixWorld(true);
+        if (kind.startsWith("vodka")) volumeLabel?.applyTo(template);
         assets.set(kind, template); revision++;
     }, undefined, () => { /* A failed asset never substitutes a different product. */ });
 
@@ -69,6 +72,11 @@ export const createBottleCrowd = (scene: THREE.Scene) => {
         root.clear();
     };
     return {
+        setVolumeLabel(label: VolumeLabel) {
+            volumeLabel = label;
+            assets.forEach((template, kind) => { if (kind.startsWith("vodka")) label?.applyTo(template); });
+            revision++;
+        },
         setVodka(template: THREE.Group) {
             template.updateMatrixWorld(true);
             assets.set("vodka", template); borrowed.add("vodka"); revision++;

@@ -3,5 +3,5 @@ export const idleRotationSpeed = (yaw: number) => {
     const edge = Math.SQRT1_2;
     const away = Math.max(0, Math.min(1, (edge - Math.cos(yaw)) / edge));
     const blend = away * away * (3 - 2 * away);
-    return 0.18 * (1 + 0.5 * blend);
+    return 0.18 * (1 + 4 * blend);
 };

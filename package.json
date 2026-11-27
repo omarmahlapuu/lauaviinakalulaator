@@ -21,7 +21,7 @@
     "db:migrate": "npx --yes supabase@3.4.0 db push --remote",
     "scrape:prices": "node scripts/scrape-prices.mjs",
     "test:prices": "node --import tsx --test scripts/lib/prices.test.mjs scripts/lib/price-refresh.test.ts",
-    "test:bottle": "node --import tsx --test scripts/lib/bottle.test.mjs",
+    "test:bottle": "node --import tsx --test scripts/lib/bottle.test.mjs scripts/lib/bottle-label.test.mjs",
     "test:shops": "node --import tsx --test scripts/lib/shop-comparison.test.mjs",
     "test:game": "node --import tsx --test scripts/lib/ninja.test.mjs",
     "optimize:bottle": "node scripts/optimize-bottle.mjs",

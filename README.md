@@ -42,9 +42,16 @@ npm run optimize:bottle -- /absolute/path/to/source.glb
 
 The viewer supports Meshopt-compressed GLB and FBX. Bottle sizes use
 volume-proportional scaling around a fixed base, rather than altering mesh
-vertices repeatedly. All sizes share the model's embedded label artwork.
+vertices repeatedly. The printed volume follows the selected size: the original
+0.5 L artwork is preserved, while 0.7 L and 1 L are baked into the existing UV
+atlas at runtime. The correction follows the curved mesh across UV islands and
+cleans the old digit relief from the normal/roughness maps. Near and far vodka
+crowds share the selected print. Textures are cached per size and disposed with
+the scene; the source GLB and its mesh are not rewritten. The projection in
+`src/three/bottleVolumeLabel.ts` is calibrated to this supplied model and needs
+review if the bottle asset is replaced.
 The model turns automatically in a frameless studio view with a spotlight and
-contact shadow. It keeps its original speed facing forward, easing to 50% faster
+contact shadow. It keeps its original speed facing forward, easing to five times faster
 as the front label turns out of view. Reduced-motion preferences stop the animation.
 
 The optimizer separates the supplied model's cap at its existing seam without
