@@ -154,25 +154,49 @@ Open `/mang/taara-kuningas` directly or choose it from Minimängud. Flick the
 provided Limpa, Arctic and Aura models into a real open-topped 3D bin. Cannon-es
 handles the bottles, gravity, bin walls, floor and spring-bumper collisions;
 the game does not decide baskets from an aim percentage or a canned animation.
-The first shot's default aim/power is a valid direct shot. Each successful
-recycle moves the bin 0.26 units farther away, with a strict maximum distance.
+The first shot's default aim/power is a valid direct shot. Every five recycled
+chasers advances one level. Every basket shifts the bin to a new left/right
+position and retreats it by 0.18 units up to the far limit. Levels 1-2 hold
+that position while aiming; level 3 introduces continuous sideways motion.
+Later levels increase travel and speed within reachable walls. Alternating
+positions continue even after the bin reaches the back limit.
 
-Each round has 15 items: 12 chasers and three Laua Viin bottles, never in the
-first three queue slots. A basket earns 10 points, multiplied by side-wall
+The queue is endless, retaining only the current item and the next three.
+Laua Viin occurs three times per 15 items, never in the first three slots.
+A basket earns 10 points, multiplied by side-wall
 bounces (2x for one, capped at 4x). Floor and bin-rim contacts do not earn
 bank bonuses. Only a downward entry through the bin mouth can score.
 Gently drag vodka to the marked storage pad and stop before releasing; its
 border turns green when it is safe to release. Saving one earns 15 points.
+The Laudur storage area is an open-lattice red shopping basket with folding
+black handles, a front badge and space for the three displayed saved bottles.
+Its rim turns green for safe placement; the drop zone and scoring are unchanged.
 Throwing vodka, setting aside a chaser, or missing the bin costs a life.
-Three mistakes ends the round; clearing the full queue wins.
+Three mistakes end the run; there is no final level. The HUD shows current
+level progress and the result includes the level reached.
 
-Mouse/touch flicks include a short trajectory hint. Keyboard players can use
+Mouse/touch flicks include a short physics-based trajectory hint with a brief
+post-bounce segment, not the full landing. The bin is a kinematic Cannon body;
+its visible position, collisions and predictor share the same movement.
+An analogue aim stick beside the launch point supports mouse/touch adjustment
+of both direction and power, synchronized with the existing sliders. Both stick
+axes are inverted: pulling left aims right, and pulling down increases power.
+The sliders retain their normal directions. Releasing
+it keeps the aim; Viska throws. Every bottle uses the same stick, sliders and
+trajectory guide, including vodka. Throwing vodka costs a life and never scores;
+Pane kõrvale safely places it in the shopping basket. The stick hides only when
+aiming is unavailable. Arrow keys adjust it; Home resets aim.
+Its placement reserves projected bounds for all drink models and aim angles,
+and it has no native hover popup that could cover the bottle.
+Keyboard players can use
 the direction/power sliders and Viska / Pane kõrvale buttons. Touch cancellation,
 focus loss, hidden tabs and resize cancel incomplete gestures; the latter three
 pause the round until resumed. Pause freezes physics and placement transitions.
 Both other games are accessible from the intro/result links. Scores use the
 independent local key `lauaviin:tara:best`. Named rounds also save online in
-the `tara` category; unnamed rounds need no database. Run `npm run test:tara` for physics, full queues, scoring,
+the `tara` category; unnamed rounds need no database. See
+[TARA_ENDLESS.md](TARA_ENDLESS.md) for the review-only database migration.
+Run `npm run test:tara` for physics, endless queues, moving-bin scoring,
 safe placement and record-storage tests.
 
 ### Vahele Jäid!

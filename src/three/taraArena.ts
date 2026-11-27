@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { TARA_BIN, TARA_ORIGIN, TARA_SAFE } from "../game/taraCatalog";
+import { TARA_BIN, TARA_ORIGIN } from "../game/taraCatalog";
+import { createTaraBasket } from "./taraBasket";
 
-function textTexture(title: string, subtitle = "", color = "#ffffff", background = "#287253") {
+function textTexture(title: string, subtitle = "", color = "#ffffff", background = "#287253", fontSize = 72) {
     const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 256;
     const context = canvas.getContext("2d")!;
     context.fillStyle = background; context.fillRect(0, 0, 512, 256);
-    context.textAlign = "center"; context.fillStyle = color; context.font = "800 72px Arial"; context.fillText(title, 256, subtitle ? 118 : 153);
+    context.textAlign = "center"; context.fillStyle = color; context.font = `800 ${fontSize}px Arial`; context.fillText(title, 256, subtitle ? 118 : 153);
     if (subtitle) { context.font = "700 30px Arial"; context.fillText(subtitle, 256, 188); }
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; return texture;
 }
@@ -45,6 +46,9 @@ export function createTaraArena(scene: THREE.Scene) {
     launch.rotation.x = -Math.PI / 2; launch.position.set(TARA_ORIGIN.x, 0.16, TARA_ORIGIN.z); scene.add(launch);
     const podium = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.42, 0.15, 40), white); podium.position.set(0, 0.075, TARA_ORIGIN.z); podium.receiveShadow = true; scene.add(podium);
     const bin = new THREE.Group(); bin.position.z = TARA_BIN.startZ; scene.add(bin);
+    const track = new THREE.Group(); track.visible = false; scene.add(track);
+    for (const z of [-0.28, 0.28]) box(track, [4.8, 0.018, 0.025], [0, 0.014, z], steel, 0.005);
+    for (const x of [-2.4, 2.4]) box(track, [0.06, 0.025, 0.7], [x, 0.02, 0], bumper, 0.01);
     const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.55, 1.01, 48, 1, true), white); shell.position.y = 0.54; shell.castShadow = true; shell.receiveShadow = true; bin.add(shell);
     const inside = new THREE.Mesh(new THREE.CylinderGeometry(0.605, 0.52, 0.98, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x214e3d, side: THREE.BackSide, roughness: 0.85 })); inside.position.y = 0.54; bin.add(inside);
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.54, 48), new THREE.MeshStandardMaterial({ color: 0x15382b })); bottom.rotation.x = -Math.PI / 2; bottom.position.y = 0.06; bin.add(bottom);
@@ -58,13 +62,8 @@ export function createTaraArena(scene: THREE.Scene) {
     }
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.626, 0.022, 8, 48), steel); collar.rotation.x = Math.PI / 2; collar.position.y = 0.91; bin.add(collar);
     for (const x of [-0.69, 0.69]) box(bin, [0.11, 0.24, 0.18], [x, 0.78, 0], ink, 0.045);
-    const safe = new THREE.Group(); safe.position.set(TARA_SAFE.x, 0, TARA_SAFE.z); scene.add(safe);
-    const safeOutline = new THREE.MeshBasicMaterial({ color: 0xd8282b });
-    box(safe, [1.25, 0.1, 1.2], [0, 0.05, 0], white, 0.06);
-    for (const x of [-0.63, 0.63]) box(safe, [0.025, 0.04, 1.2], [x, 0.13, 0], safeOutline, 0.005);
-    for (const z of [-0.6, 0.6]) box(safe, [1.25, 0.04, 0.025], [0, 0.13, z], safeOutline, 0.005);
-    const safeLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.56), new THREE.MeshBasicMaterial({ map: textTexture("LAUDUR", "HOIA ALLES", "#272d2b", "#ffffff"), side: THREE.DoubleSide }));
-    safeLabel.rotation.x = -Math.PI / 2; safeLabel.position.set(0, 0.11, 0); safe.add(safeLabel);
-    const safeBottles = new THREE.Group(); safe.add(safeBottles);
-    return { bin, rim, green, bumper, safe, safeBottles, safeOutline, launch };
+    const basket = createTaraBasket(), safe = basket.group, safeOutline = basket.trim, safeBottles = basket.contents;
+    basket.label.material.map = textTexture("LAUDUR", "", "#ffffff", "#25282b", 100); basket.label.material.needsUpdate = true;
+    scene.add(safe);
+    return { bin, rim, green, bumper, safe, safeBottles, safeOutline, launch, track };
 }

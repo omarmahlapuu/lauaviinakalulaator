@@ -1,5 +1,6 @@
 .site-footer { flex-wrap:wrap; font-size:13px; padding:8px 0; }
 .site-header .wordmark small { display:block; font-size:12px; }
+@media (min-width:1101px) { .site-header .wordmark small { font-size:14px; } }
 .footer-project-notice { flex:1 1 300px; }
 .footer-links { display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px; }
 .footer-links a { padding:5px 0; text-decoration:underline; text-underline-offset:4px; }

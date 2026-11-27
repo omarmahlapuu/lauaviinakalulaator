@@ -6,6 +6,7 @@ import { TaraRound, safeTaraDrop, type TaraSnapshot, type TaraEvent } from "./ta
 import { TARA_ORIGIN, TARA_SAFE, type TaraKind } from "./taraCatalog";
 import { createTaraArena } from "../three/taraArena";
 import { createTaraSound } from "../three/taraSound";
+import { boundedTaraAim } from "./taraAim";
 
 const kinds: TaraKind[] = ["limpa", "arctic", "mahl", "vodka"];
 type Aim = { angle: number; power: number };
@@ -41,15 +42,17 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
     const fill = new THREE.DirectionalLight(0xe1f0f1, 0.9); fill.position.set(5, 5, -5); scene.add(fill);
     const arena = createTaraArena(scene), round = new TaraRound(), sound = createTaraSound(), reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const templates = new Map<TaraKind, THREE.Group>();
+    let drinkRadius = 0;
     models.forEach((model, index) => {
         model.updateMatrixWorld(true); const bounds = new THREE.Box3().setFromObject(model), center = bounds.getCenter(new THREE.Vector3());
         const normalized = new THREE.Group(), scale = (kinds[index] === "mahl" ? 0.69 : 0.82) / bounds.getSize(new THREE.Vector3()).y;
+        drinkRadius = Math.max(drinkRadius, bounds.getSize(new THREE.Vector3()).length() * scale / 2);
         normalized.add(model); normalized.scale.setScalar(scale); normalized.position.copy(center.multiplyScalar(-scale));
         model.traverse(object => { if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; } });
         const template = new THREE.Group(); template.add(normalized); templates.set(kinds[index], template);
     });
     const bottle = new THREE.Group(); scene.add(bottle);
-    let shownKind: TaraKind | undefined, savedCount = 0, previewCompleted = -1;
+    let shownKind: TaraKind | undefined, savedCount = 0, previewCompleted = -1, previewLevel = 0, lastPreview = 0;
     const previewGeometry = new THREE.BufferGeometry(), previewMaterial = new THREE.LineDashedMaterial({ vertexColors: true, dashSize: 0.13, gapSize: 0.09, transparent: true, opacity: 0.85 });
     const trajectory = new THREE.Line(previewGeometry, previewMaterial); trajectory.frustumCulled = false; scene.add(trajectory);
     const bounceMarker = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshBasicMaterial({ color: 0x287253 }));
@@ -71,14 +74,16 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         bounceMarker.userData.predicted = Boolean(bounce);
         if (bounce) bounceMarker.position.set(bounce.x, bounce.y, bounce.z);
         trajectory.computeLineDistances(); dirty = true;
+        lastPreview = performance.now();
     };
     const emit = (force = false) => {
         const state = round.snapshot, key = `${state.phase}:${state.mode}:${state.completed}:${state.score}:${state.banks}`, now = performance.now();
         mount.dataset.phase = state.phase; mount.dataset.mode = state.mode; mount.dataset.kind = state.current;
+        mount.dataset.level = String(state.level); mount.dataset.binX = String(round.bin.position.x);
         if (force || key !== lastKey || now - lastEmit > 100) { lastKey = key; lastEmit = now; onChange(state); }
     };
     const setAim = (angle: number, power: number, notify = false) => {
-        aim = { angle: Math.max(-65, Math.min(65, Math.round(angle))), power: Math.max(10, Math.min(100, Math.round(power))) };
+        aim = boundedTaraAim(angle, power);
         if (notify) onAim(aim); preview();
     };
     const pointAt = (event: PointerEvent) => {
@@ -91,7 +96,7 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         dirty = true;
     };
     const flick = () => { cancelDrag(); if (round.flick(aim.angle, aim.power / 100)) { sound.arm(); dirty = true; emit(true); } };
-    const place = () => { placementFrom.copy(drag?.point || new THREE.Vector3(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z)); cancelDrag(); sound.arm(); round.placeAside(); dirty = true; emit(true); };
+    const place = () => { placementFrom.copy(bottle.position); cancelDrag(); sound.arm(); round.placeAside(); dirty = true; emit(true); };
     const down = (event: PointerEvent) => {
         const state = round.snapshot; if (event.button !== 0 || drag || state.phase !== "running" || state.mode !== "aim") return;
         const origin = new THREE.Vector3(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z).project(camera), box = canvas.getBoundingClientRect();
@@ -135,6 +140,15 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         camera.left = center.x - halfH * aspect; camera.right = center.x + halfH * aspect; camera.top = center.y + halfH; camera.bottom = center.y - halfH; camera.updateProjectionMatrix();
         const origin = new THREE.Vector3(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z).project(camera), safe = new THREE.Vector3(TARA_SAFE.x, TARA_SAFE.y, TARA_SAFE.z).project(camera);
         mount.dataset.launchX = String((origin.x + 1) * width / 2); mount.dataset.launchY = String((1 - origin.y) * height / 2);
+        // Reserve the projected bounds of every bottle at every aiming rotation.
+        let drinkLeft = width;
+        for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+            const point = new THREE.Vector3(TARA_ORIGIN.x + x * drinkRadius, TARA_ORIGIN.y + y * drinkRadius, TARA_ORIGIN.z + z * drinkRadius).project(camera);
+            drinkLeft = Math.min(drinkLeft, (point.x + 1) * width / 2);
+        }
+        mount.dataset.drinkLeft = String(drinkLeft);
+        mount.parentElement?.style.setProperty("--tara-drink-left", `${drinkLeft}px`);
+        mount.parentElement?.style.setProperty("--tara-launch-y", `${(1 - origin.y) * height / 2}px`);
         mount.dataset.safeX = String((safe.x + 1) * width / 2); mount.dataset.safeY = String((1 - safe.y) * height / 2);
         if (changed) { cancelDrag(); round.pause(); emit(true); } dirty = true;
     };
@@ -151,25 +165,30 @@ export async function createTaraScene(mount: HTMLElement, onChange: (state: Tara
         for (const event of round.drainEvents()) {
             onEvent(event);
             if (event.type === "bank") { glow = 0.45; sound.bank(); }
-            else if (event.type === "score") { glow = 0.7; sound.score(); }
+            else if (event.type === "score" || event.type === "level") { glow = 0.7; sound.score(); }
             else if (event.type === "saved") sound.saved(); else sound.miss();
         }
         glow = Math.max(0, glow - dt); arena.green.emissive.setHex(0x206944); arena.green.emissiveIntensity = reduced.matches ? 0 : glow * 0.6;
         const gentleDrop = drag && state.current === "vodka" && safeTaraDrop(drag.point.x, drag.point.z, now - drag.lastAt > 120 ? 0 : drag.speed);
         arena.safeOutline.color.setHex(gentleDrop || state.mode === "placing" ? 0x287253 : 0xd8282b);
-        if (shownKind !== state.current) { bottle.clear(); bottle.add(templates.get(state.current)!.clone(true)); shownKind = state.current; }
-        if (previewCompleted !== state.completed) { previewCompleted = state.completed; preview(); }
-        while (savedCount < state.saved) {
+        arena.safeOutline.emissive.setHex(gentleDrop || state.mode === "placing" ? 0x164d32 : 0x000000);
+        const kindChanged = shownKind !== state.current;
+        if (kindChanged) { bottle.clear(); bottle.add(templates.get(state.current)!.clone(true)); shownKind = state.current; }
+        if (kindChanged || previewCompleted !== state.completed || previewLevel !== state.level || state.level >= 3 && state.mode === "aim" && now - lastPreview > 150) {
+            previewCompleted = state.completed; previewLevel = state.level; preview();
+        }
+        while (savedCount < Math.min(3, state.saved)) {
             const saved = templates.get("vodka")!.clone(true); saved.position.set((savedCount - 1) * 0.34, TARA_SAFE.y, 0.16); saved.rotation.y = -0.1 + savedCount * 0.1; arena.safeBottles.add(saved); savedCount++;
         }
-        arena.bin.position.z = state.phase === "running" && !reduced.matches ? THREE.MathUtils.damp(arena.bin.position.z, round.bin.position.z, 10, dt) : round.bin.position.z;
+        arena.bin.position.copy(round.bin.position);
+        arena.track.position.z = round.bin.position.z; arena.track.visible = state.level >= 3;
         if (round.body) { bottle.position.copy(round.body.position); bottle.quaternion.copy(round.body.quaternion); }
         else if (state.mode === "placing" || (state.mode === "result" && state.current === "vodka" && state.saved > 0)) {
             bottle.position.copy(placementFrom).lerp(new THREE.Vector3(TARA_SAFE.x, TARA_SAFE.y, TARA_SAFE.z), round.placingProgress); bottle.quaternion.identity();
-        } else if (drag && state.current === "vodka") { bottle.position.copy(drag.point); bottle.position.y = TARA_SAFE.y; bottle.rotation.set(0, 0, 0); }
+        }
         else { bottle.position.set(TARA_ORIGIN.x, TARA_ORIGIN.y, TARA_ORIGIN.z); bottle.rotation.set(0, 0, -aim.angle * 0.002); }
         bottle.visible = !(state.mode === "result" && state.current === "vodka" && !round.body && state.saved > 0);
-        trajectory.visible = state.phase === "running" && state.mode === "aim" && state.current !== "vodka";
+        trajectory.visible = state.phase === "running" && state.mode === "aim";
         bounceMarker.visible = trajectory.visible && Boolean(bounceMarker.userData.predicted);
         renderer.render(scene, camera);
     });

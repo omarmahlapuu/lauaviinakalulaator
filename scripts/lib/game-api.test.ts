@@ -169,17 +169,32 @@ test("seven-level sneaky campaign results validate throughout and retain legacy 
 });
 test("tara validation accepts real physics rounds and rejects inconsistent totals, scores or queue slots", () => {
     const round = new TaraRound(() => 0.99); round.start();
-    for (let item = 0; item < 15; item++) {
-        if (round.snapshot.current === "vodka") round.placeAside(); else round.flick(0, 0.42 + round.snapshot.recycled * 0.026);
+    for (let item = 0; item < 4; item++) {
+        if (item === 0 || round.snapshot.current === "vodka") round.flick(0, 0.42); else round.placeAside();
         for (let frame = 0; frame < 600 && round.snapshot.mode !== "result"; frame++) round.update(1 / 120);
-        if (item < 14) for (let frame = 0; frame < 100; frame++) round.update(1 / 120);
+        if (item < 3) for (let frame = 0; frame < 100; frame++) round.update(1 / 120);
     }
-    const state = round.snapshot, actual = { score: state.score, bestCombo: 0, durationMs: round.durationMs, mistakes: state.mistakes, reason: state.reason, recycled: state.recycled, saved: state.saved, completed: state.completed };
-    assert.equal(validateResult(actual, round.durationMs + 100, "tara").score, 165); round.dispose();
+    const state = round.snapshot, actual = { rules: 2, level: state.level, score: state.score, bestCombo: 0, durationMs: round.durationMs, mistakes: state.mistakes, reason: state.reason, recycled: state.recycled, saved: state.saved, completed: state.completed };
+    assert.equal(validateResult(actual, round.durationMs + 100, "tara").score, 10); round.dispose();
     assert.deepEqual(validateResult(taraResult, 41000, "tara").details, { recycled: 12, saved: 3, completed: 15 });
     assert.equal(validateResult({ ...taraResult, score: 0, durationMs: 1500, reason: "mistakes", mistakes: 3, completed: 3, saved: 0, recycled: 0 }, 2000, "tara").score, 0);
     for (const patch of [{ score: 166 }, { score: 600 }, { recycled: 13 }, { saved: 4 }, { completed: 14 }, { durationMs: 1000 }, { bestCombo: 1 }, { reason: "caught" }, { mistakes: 3 }]) assert.throws(() => validateResult({ ...taraResult, ...patch }, 50000, "tara"));
     assert.throws(() => validateResult({ ...taraResult, score: 45, reason: "mistakes", saved: 3, recycled: 0, mistakes: 3, completed: 6 }, 50000, "tara"));
+});
+test("endless Tara accepts long runs and versioned totals while retaining legacy limits", () => {
+    const submission = { rules: 2, level: 145, score: 9900, bestCombo: 0, durationMs: 3600000, mistakes: 3, reason: "mistakes", recycled: 720, saved: 180, completed: 903 };
+    assert.deepEqual(validateResult(submission, 3600100, "tara").details, { rules: 2, level: 145, recycled: 720, saved: 180, completed: 903 });
+    for(const patch of [{rules:1},{rules:3},{level:144},{level:146},{score:9901},{score:40000001},{durationMs:604800001},{durationMs:500},{mistakes:2},{reason:"complete"},{saved:181},{completed:1000001}]) {
+        assert.throws(()=>validateResult({...submission,...patch},700000000,"tara"));
+    }
+    const {rules,level,...legacy}=submission; void rules; void level;
+    assert.throws(()=>validateResult(legacy,3600100,"tara"));
+});
+test("Tara tickets support long endless runs without extending the other games", () => {
+    let now=0; const security=createSecurity(secret,()=>now), player=security.identity().id;
+    const tara=security.start(player,"Test","tara"), ninja=security.start(player,"Test","ninja");
+    now=3600000; assert.equal(security.round(tara,player).game,"tara");assert.throws(()=>security.round(ninja,player));
+    now=7*86400000;assert.throws(()=>security.round(tara,player));
 });
 test("all games save to their own category and leaderboard requests stay game-scoped", async () => {
     const { api, request, records, selectedGames } = setup(), security = createSecurity(secret), identity = security.identity();

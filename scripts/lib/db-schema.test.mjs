@@ -100,3 +100,15 @@ test("expanded target migration matches the longer seven-level campaign and pres
     assert.match(expanded, /previous_rule, expanded_rule/);
     assert.doesNotMatch(expanded, /drop table|truncate|delete from|insert into|add column|disable row level security|grant /i);
 });
+test("endless Tara migration preserves earlier rules and scopes expanded bounds to version two", () => {
+    const endless = readFileSync(new URL("20261127130000_enable_endless_tara.sql", directory), "utf8");
+    assert.match(endless, /game_id = 'tara' and details -> 'rules' = '2'::jsonb/);
+    assert.match(endless, /previous_rule, endless_rule/);
+    assert.match(endless, /pg_get_expr\(c\.conbin, c\.conrelid\) into strict previous_rule/);
+    assert.match(endless, /then 40000000 else 6500 end/);
+    assert.match(endless, /then 604800000 else 1800000 end/);
+    assert.match(endless, /'level'\)::integer = 1 \+ \(details ->> 'recycled'\)::integer \/ 5/);
+    assert.match(endless, /'completed'\)::integer \/ 15 \* 3/);
+    assert.match(endless, /% 15 >= 4/); assert.match(endless, /% 15 >= 9/); assert.match(endless, /% 15 >= 13/);
+    assert.doesNotMatch(endless, /drop table|truncate|delete from|insert into|add column|create index|disable row level security|grant /i);
+});

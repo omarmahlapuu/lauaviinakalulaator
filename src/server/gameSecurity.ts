@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { GameId } from "../types";
 import type { FinishReason } from "../game/gameResults";
-import { TARA_TOTAL, TARA_VODKA_SLOTS } from "../game/taraCatalog";
+import { TARA_TOTAL, TARA_VODKA_SLOTS, TARA_RULES_VERSION, TARA_LEVEL_TARGET, TARA_MAX_DURATION_MS, TARA_MAX_ITEMS, taraVodkaCount } from "../game/taraCatalog";
 import { SNEAKY_BASE_LEVELS, SNEAKY_CAMPAIGN_VERSION, SNEAKY_LEVELS, SNEAKY_LEGACY_LEVELS, SNEAKY_V4_LEVELS } from "../game/sneakyLevels";
 
 export class ApiError extends Error {
@@ -47,7 +47,7 @@ export function createSecurity(secret: string, now = Date.now) {
             return { id, cookie: sign({ kind: "player", id, expires: now() + 365 * 86400_000 }) };
         },
         start(player: string, nickname: string, game: GameId = "ninja") {
-            const ticket: Ticket = { kind: "round", id: randomUUID(), player, nickname: normalizeNickname(nickname), game: normalizeGame(game), started: now(), expires: now() + 30 * 60_000 };
+            const ticket: Ticket = { kind: "round", id: randomUUID(), player, nickname: normalizeNickname(nickname), game: normalizeGame(game), started: now(), expires: now() + (game === "tara" ? TARA_MAX_DURATION_MS : 30 * 60_000) };
             return sign(ticket);
         },
         round(token: unknown, player: string): Ticket {
@@ -110,12 +110,14 @@ export function validateResult(value: Record<string, unknown>, elapsed: number, 
         const { recycled, saved, completed } = value;
         if (![recycled, saved, completed].every(Number.isSafeInteger)) throw new ApiError(400, "Vigane mängutulemus.");
         const r = recycled as number, s = saved as number, c = completed as number;
-        const vodkaSlots = TARA_VODKA_SLOTS.filter(slot => slot < c).length;
+        const endless = value.rules === TARA_RULES_VERSION;
+        if (value.rules !== undefined && !endless) throw new ApiError(400, "Vigane mängutulemus.");
+        const vodkaSlots = endless ? taraVodkaCount(c) : TARA_VODKA_SLOTS.filter(slot => slot < c).length;
         const minimumTime = (c - 1) * 720 + s * 500 + r * 650;
-        if (r < 0 || r > 12 || s < 0 || s > vodkaSlots || c < 1 || c > TARA_TOTAL || r > c - vodkaSlots || r + s + result.mistakes !== c || result.mistakes < 0 || result.mistakes > 3 || result.bestCombo !== 0 || result.durationMs > 1800000 || result.durationMs + 100 < minimumTime ||
+        if (r < 0 || r > (endless ? TARA_MAX_ITEMS : 12) || s < 0 || s > vodkaSlots || c < 1 || c > (endless ? TARA_MAX_ITEMS : TARA_TOTAL) || r > c - vodkaSlots || r + s + result.mistakes !== c || result.mistakes < 0 || result.mistakes > 3 || result.bestCombo !== 0 || result.durationMs > (endless ? TARA_MAX_DURATION_MS : 1800000) || result.durationMs + 100 < minimumTime ||
             result.score < r * 10 + s * 15 || result.score > r * 40 + s * 15 || (result.score - s * 15) % 10 !== 0 ||
-            (reason === "complete" ? c !== TARA_TOTAL || result.mistakes >= 3 : reason !== "mistakes" || result.mistakes !== 3)) throw new ApiError(400, "Vigane mängutulemus.");
-        return { ...result, details: { recycled: r, saved: s, completed: c } };
+            (endless ? reason !== "mistakes" || result.mistakes !== 3 || !Number.isSafeInteger(value.level) || value.level !== 1 + Math.floor(r / TARA_LEVEL_TARGET) : reason === "complete" ? c !== TARA_TOTAL || result.mistakes >= 3 : reason !== "mistakes" || result.mistakes !== 3)) throw new ApiError(400, "Vigane mängutulemus.");
+        return { ...result, details: { recycled: r, saved: s, completed: c, ...(endless ? { rules: TARA_RULES_VERSION, level: value.level as number } : {}) } };
     }
     if (result.score < 0 || result.score % 5 !== 0 || result.score > 6500 || result.bestCombo < 0 || result.bestCombo > 200 || result.bestCombo > result.score / 10 || (result.score === 0) !== (result.bestCombo === 0) || result.durationMs < 500 || result.durationMs > 45100 || result.durationMs > elapsed + 1000 || result.mistakes < 0 || result.mistakes > 3) {
         throw new ApiError(400, "Vigane mängutulemus.");

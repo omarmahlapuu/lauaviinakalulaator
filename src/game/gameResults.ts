@@ -7,4 +7,5 @@ export type ScoreSubmission = {
     dodges?: number; recycled?: number; saved?: number; completed?: number;
     campaign?: number; level?: number;
     levelScores?: number[];
+    rules?: number;
 };
